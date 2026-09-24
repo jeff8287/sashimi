@@ -1,0 +1,8 @@
+node_modules/
+native/KakaoAX
+.DS_Store
+*.log
+data/
+dist/
+.omx/
+.env

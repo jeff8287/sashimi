@@ -1,0 +1,24 @@
+{
+  "name": "sashimi-prices",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Noryangjin seafood price collector for BAND",
+  "scripts": {
+    "start": "node src/cli.mjs serve",
+    "collect": "node src/cli.mjs collect --reason manual",
+    "rebuild": "node src/cli.mjs rebuild",
+    "export": "node src/cli.mjs export",
+    "publish": "node src/cli.mjs publish",
+    "chrome": "node src/cli.mjs chrome",
+    "doctor": "node src/cli.mjs doctor",
+    "render-stalls": "conda run -n base python scripts/render-stall-signs.py",
+    "evaluate-parser": "node src/cli.mjs evaluate-parser",
+    "test": "node --test",
+    "install-agent": "node src/cli.mjs install-agent",
+    "install-server": "node src/cli.mjs install-server"
+  },
+  "dependencies": {
+    "playwright": "^1.55.0"
+  }
+}

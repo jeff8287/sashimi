@@ -1,0 +1,354 @@
+:root {
+  --harbor: #062842;
+  --harbor-deep: #031a2c;
+  --tide: #007d83;
+  --coral: #ff7241;
+  --ice: #eef8fa;
+  --sea-glass: #d9eeee;
+  --ink: #12232f;
+  --muted: #657581;
+  --line: #c8dce0;
+  --paper: #fbffff;
+  font-family: "SF Pro Text", "Pretendard", "Apple SD Gothic Neo", system-ui, sans-serif;
+  color: var(--ink);
+  background: #dceef0;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 320px; background: radial-gradient(circle at 92% -10%, #94d8d2 0, transparent 34rem), linear-gradient(120deg, #d8ebed, #f5fbfb 62%); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+.shell { width: min(1180px, calc(100% - 2rem)); margin: 1.25rem auto 3rem; }
+.masthead { display: flex; justify-content: space-between; gap: 2rem; padding: 2.2rem 2.35rem 1.9rem; color: white; background: linear-gradient(90deg, rgba(3, 26, 44, .98) 0%, rgba(3, 26, 44, .88) 46%, rgba(3, 26, 44, .3) 100%), url('assets/market-hero.png') center / cover; border-radius: 1.35rem 1.35rem 0 0; position: relative; overflow: hidden; min-height: 16rem; }
+.masthead::after { content: ""; position: absolute; inset: auto -6rem -8rem auto; width: 28rem; height: 18rem; border: 1px solid rgba(131, 232, 220, .35); border-radius: 50%; transform: rotate(-14deg); box-shadow: 0 0 0 2.5rem rgba(131, 232, 220, .06), 0 0 0 5rem rgba(131, 232, 220, .04); }
+.brand-lockup, .auction-clock { position: relative; z-index: 1; }
+.eyebrow, .section-kicker { margin: 0; color: #7ed9d1; font: 700 .69rem/1.1 "SF Mono", "IBM Plex Mono", monospace; letter-spacing: .15em; }
+h1, h2, p { margin-top: 0; }
+h1 { margin: .48rem 0 .55rem; font-size: clamp(2.2rem, 6vw, 4.2rem); line-height: .92; letter-spacing: -.08em; }
+h1 span { color: #8ce5dc; }
+.deck { margin: 0; max-width: 32rem; color: #c4e9e5; font-size: .97rem; }
+.auction-clock { min-width: 13rem; align-self: flex-start; display: grid; gap: .35rem; padding: .85rem 1rem .8rem; border: 1px solid rgba(157, 231, 223, .48); background: rgba(0, 22, 41, .38); border-radius: .75rem; backdrop-filter: blur(5px); }
+.clock-label { color: #8ce5dc; font: 700 .65rem/1 "SF Mono", monospace; letter-spacing: .12em; }
+.auction-clock strong { font-size: 1.08rem; letter-spacing: -.02em; }
+.auction-clock span:last-child { color: #c6e9e6; font-size: .78rem; }
+
+.ticker { display: grid; grid-template-columns: repeat(3, 1fr) auto; border: 1px solid var(--line); border-top: 0; background: #fbffff; }
+.ticker-item { padding: .85rem 1.25rem; border-right: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.ticker-item span { color: var(--muted); font-size: .76rem; }
+.ticker-item strong { color: var(--harbor); font: 800 1.05rem/1 "SF Mono", monospace; }
+.collect-button { border: 0; color: white; background: var(--coral); padding: 0 1.25rem; font-weight: 800; }
+.collect-button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #fca77c; outline-offset: 2px; }
+.collect-button:disabled { opacity: .55; cursor: wait; }
+
+.controls { display: flex; align-items: end; gap: .8rem; padding: 1.15rem 1.25rem; background: rgba(252, 255, 255, .9); border-inline: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+label { display: grid; gap: .35rem; color: var(--muted); font-size: .72rem; font-weight: 700; }
+input[type="date"], input[type="search"] { border: 1px solid #b7d0d5; border-radius: .45rem; padding: .58rem .65rem; color: var(--ink); background: white; }
+.search-control { flex: 1; }.search-control input { width: 100%; }
+.toggle-control { display: flex; align-items: center; gap: .45rem; padding: .58rem .2rem; white-space: nowrap; }
+
+.date-ledger { padding: 1rem 1.25rem 1.2rem; color: white; background: var(--harbor); border-inline: 1px solid var(--harbor); border-bottom: 1px solid #21465d; }
+.date-ledger-copy { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: .75rem; }
+.date-ledger-copy h2 { margin: .22rem 0 0; font-size: 1.05rem; letter-spacing: -.04em; }
+.date-ledger-copy > p { display: flex; align-items: center; gap: .4rem; margin: 0; color: #b7d2d7; font-size: .68rem; }
+.date-legend-dot { width: .45rem; height: .45rem; border-radius: 50%; background: #78ded3; box-shadow: 0 0 0 3px rgba(120, 222, 211, .12); }
+.date-rail { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .48rem; }
+.market-date { position: relative; display: grid; gap: .32rem; min-width: 0; padding: .68rem .7rem .65rem; text-align: left; color: #d8e8ea; background: #123a52; border: 1px dashed #517187; border-radius: .55rem; }
+.market-date:disabled { cursor: not-allowed; opacity: .58; }
+.market-date.available { color: var(--ink); background: #f7ffff; border-style: solid; border-color: #8bcac8; }
+.market-date.available::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; border-radius: .52rem 0 0 .52rem; background: #5fd0c5; }
+.market-date.active { border-color: #ff946f; box-shadow: 0 0 0 2px #ff7241, 0 .35rem 1rem rgba(0, 0, 0, .2); }
+.market-date.active::before { background: var(--coral); }
+.market-date-day { color: #9fb9c2; font: 800 .58rem/1 "SF Mono", monospace; letter-spacing: .08em; }
+.market-date.available .market-date-day { color: var(--tide); }
+.market-date-number { font: 850 1rem/1 "SF Mono", monospace; letter-spacing: -.06em; }
+.market-date-count { color: #9fb9c2; font-size: .62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.market-date.available .market-date-count { color: #526d74; }
+.market-date:focus-visible { outline: 3px solid #fca77c; outline-offset: 2px; }
+
+.board { background-color: var(--paper); background-image: linear-gradient(rgba(6, 40, 66, .025) 1px, transparent 1px), linear-gradient(90deg, rgba(6, 40, 66, .025) 1px, transparent 1px); background-size: 28px 28px; border-inline: 1px solid var(--line); padding: 1.85rem 1.25rem 1.55rem; }
+.section-title-row { display: flex; justify-content: space-between; gap: 1rem; align-items: end; margin-bottom: 1rem; }
+.section-title-row h2 { margin: .27rem 0 0; font-size: 1.42rem; letter-spacing: -.05em; }.board-note { display: flex; align-items: center; gap: .48rem; margin: 0; color: var(--muted); font-size: .75rem; }.board-note::before { content: "SIZE"; display: inline-flex; padding: .3rem .42rem .27rem; color: white; background: var(--harbor); border-radius: .3rem; font: 850 .57rem/1 "SF Mono", monospace; letter-spacing: .08em; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }.board-note b { color: var(--tide); }
+.board-date { margin: .35rem 0 0; color: var(--muted); font: 700 .7rem/1.3 "SF Mono", monospace; letter-spacing: -.02em; }
+.board-actions { display: grid; justify-items: end; gap: .7rem; }
+.view-switch { display: inline-flex; padding: .2rem; border: 1px solid #bcd5d7; border-radius: .55rem; background: #eef7f6; }
+.view-button { border: 0; border-radius: .35rem; padding: .5rem .72rem; color: #5a7075; background: transparent; font-size: .72rem; font-weight: 800; }
+.view-button.active { color: var(--harbor); background: white; box-shadow: 0 1px 4px rgba(6, 40, 66, .14); }
+.view-button:focus-visible, .post-details summary:focus-visible { outline: 3px solid #fca77c; outline-offset: 2px; }
+.item-group { --category-accent: var(--tide); margin-top: 1rem; overflow: hidden; border: 1px solid #c5dde0; border-top: 3px solid var(--category-accent); border-radius: .9rem; background: white; box-shadow: 0 .35rem 1.2rem rgba(6, 40, 66, .06); }
+.item-group.category-1 { --category-accent: #d46a33; }
+.item-group.category-2 { --category-accent: #63749c; }
+.item-group:first-child { margin-top: 0; }
+.item-group-head { position: relative; isolation: isolate; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .95rem 1rem .82rem; overflow: hidden; background: linear-gradient(100deg, #eaf8f7, #f8fcfb 70%); border-bottom: 1px solid #d4e8e8; }
+.item-group-head::after { content: "KG"; position: absolute; z-index: -1; right: 8rem; top: 50%; color: var(--category-accent); opacity: .055; transform: translateY(-51%); font: 900 4.8rem/.8 "SF Mono", monospace; letter-spacing: -.14em; }
+.item-group-kicker { margin: 0 0 .25rem; color: var(--tide); font: 800 .6rem/1 "SF Mono", monospace; letter-spacing: .14em; }
+.item-group-kicker.category-0 { color: var(--tide); }.item-group-kicker.category-1 { color: #ad5b2c; }.item-group-kicker.category-2 { color: #5c6b90; }
+.item-group-name { margin: 0; color: var(--harbor); font-size: 1.25rem; letter-spacing: -.05em; }
+.item-group-summary { display: grid; gap: .22rem; text-align: right; }
+.item-group-count { color: var(--muted); font-size: .7rem; }.item-group-best { color: var(--coral); font: 800 .85rem/1 "SF Mono", monospace; letter-spacing: -.04em; }
+.item-group-table { overflow-x: auto; }
+.table-section-label { margin: 0; padding: .55rem 1rem .45rem; color: #2b6f74; background: #f3faf9; border-bottom: 1px solid #dfeded; font: 800 .6rem/1 "SF Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+.offer-header, .offer-row { display: grid; grid-template-columns: 1.16fr .92fr .7fr 1.15fr .78fr .86fr .58fr .82fr; align-items: center; gap: .72rem; min-width: 1030px; }
+.offer-header.merchant-view-header, .offer-row.merchant-view-row { grid-template-columns: 1.25fr 1.12fr .92fr .7fr 1.1fr .78fr .58fr .82fr; }
+.offer-header { padding: .62rem 1rem; color: var(--muted); background: #f8fbfb; border-bottom: 1px solid #e4eeee; font: 800 .62rem/1 "SF Mono", monospace; letter-spacing: .06em; }
+.offer-header span:first-child { color: var(--harbor); }
+.offer-row { position: relative; min-height: 4.8rem; padding: .62rem 1rem; border-bottom: 1px solid #e6eff0; transition: background .15s ease; }
+.offer-row::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--category-accent, var(--tide)); opacity: 0; transition: opacity .15s ease; }
+.offer-row:last-child { border-bottom: 0; }.offer-row:hover { background: #f1fbfa; }.offer-row:hover::before { opacity: 1; }
+.grade-cell, .condition-cell, .origin-cell, .size-cell, .merchant-cell, .source-cell, .price-cell { display: grid; gap: .22rem; min-width: 0; }
+.size-cell { position: relative; align-content: center; min-height: 3.5rem; padding: .56rem .7rem .52rem; overflow: hidden; color: white; background: linear-gradient(135deg, #062842, #0b5262); border: 1px solid #174f5c; border-radius: .52rem; box-shadow: 0 .25rem .65rem rgba(6, 40, 66, .16), inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.size-cell::before { content: "마리당 크기"; color: #8bd9d1; font: 800 .53rem/1 "SF Mono", monospace; letter-spacing: .06em; }
+.size-cell::after { content: ""; position: absolute; inset: -.8rem -1.2rem auto auto; width: 2.8rem; height: 2.8rem; border: 1px solid rgba(139, 217, 209, .24); border-radius: 50%; box-shadow: 0 0 0 .45rem rgba(139, 217, 209, .05); }
+.size-cell.size-missing { color: #a7bbc0; background: #e9f1f2; border-color: #d2e0e2; box-shadow: none; }
+.size-cell.size-missing::before { color: #71878c; }
+.grade-tag { display: inline-flex; width: fit-content; align-items: center; padding: .28rem .44rem; border-radius: .3rem; color: #7c2c18; background: #fff0e9; font: 800 .72rem/1 "SF Mono", monospace; }
+.grade-tag.grade-muted { color: var(--muted); background: #edf3f4; font-family: inherit; font-weight: 700; }
+.condition, .origin, .posted-time { color: var(--muted); font-size: .72rem; line-height: 1.35; }
+.size { position: relative; z-index: 1; font: 900 clamp(.98rem, 1.5vw, 1.22rem)/1.05 "SF Mono", monospace; letter-spacing: -.07em; white-space: nowrap; }
+.merchant-name { font-size: .88rem; }.offer-item-name { color: var(--harbor); font-size: .9rem; font-weight: 850; line-height: 1.25; letter-spacing: -.035em; }.merchant-cell a.merchant-name { color: var(--harbor); text-decoration: none; text-underline-offset: .16em; }.merchant-cell a.merchant-name:hover { color: var(--tide); text-decoration: underline; }.source-badge { display: inline-flex; width: fit-content; padding: .25rem .38rem; border: 1px solid #b9dfda; border-radius: 999px; color: #126c72; background: #e8f7f5; font: 800 .64rem/1 "SF Mono", monospace; text-decoration: none; }.source-badge:hover { color: var(--harbor); background: #d8f0ec; }
+.price-cell { align-content: center; text-align: left; }.price-cell::before { content: "KRW / KG"; color: #8a9aa2; font: 750 .51rem/1 "SF Mono", monospace; letter-spacing: .07em; }.price { color: var(--harbor); font: 850 1.08rem/1 "SF Mono", monospace; letter-spacing: -.06em; white-space: nowrap; }.sold-out { opacity: .58; }.sold-out .price-cell::after { content: "마감"; width: fit-content; padding: .17rem .3rem; color: #a23c22; background: #fff0e9; border-radius: .22rem; font-size: .58rem; font-weight: 850; }.posted-time { white-space: nowrap; }
+.reference-section { overflow-x: auto; border-top: 3px solid #e6ad49; background: #fffaf0; }
+.reference-section-head { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: .72rem 1rem .62rem; border-bottom: 1px solid #efdcb8; }
+.reference-section-head strong { color: #8a5519; font-size: .78rem; }.reference-section-head span { color: #8b755c; font-size: .68rem; }
+.reference-header, .reference-row { display: grid; grid-template-columns: 1.05fr 2.5fr .9fr .68fr .65fr .82fr; gap: .75rem; align-items: center; min-width: 920px; }
+.reference-header { padding: .5rem 1rem; color: #8b755c; background: #fff6e5; border-bottom: 1px solid #efdcb8; font: 800 .61rem/1 "SF Mono", monospace; letter-spacing: .05em; }
+.reference-row { min-height: 4.15rem; padding: .72rem 1rem; border-bottom: 1px solid #f0dfc2; }
+.reference-row:last-child { border-bottom: 0; }.reference-row:hover { background: #fff4dc; }
+.reference-condition-cell, .reference-note-cell { display: grid; gap: .28rem; min-width: 0; }.reference-condition { color: #785b39; font-size: .72rem; line-height: 1.35; }.reference-note-cell strong { color: #704410; font-size: .82rem; line-height: 1.35; }.reference-note-cell small { color: #9b7650; font-size: .65rem; }
+.reference-price { color: #9a743e; font: 800 1.06rem/1 "SF Mono", monospace; }.reference-badge { display: inline-flex; width: fit-content; padding: .28rem .46rem; border: 1px solid #e7bc74; border-radius: 999px; color: #8a5519; background: #fff0cf; font-size: .62rem; font-weight: 800; }
+.empty-state { padding: 4rem 1rem; text-align: center; color: var(--muted); }
+
+.merchant-group { margin-top: 1.2rem; overflow: hidden; border: 1px solid #8da9ae; border-radius: 1rem; background: #dce7e8; box-shadow: 0 .5rem 1.4rem rgba(6, 40, 66, .1); }
+.merchant-group:first-child { margin-top: 0; }
+.merchant-group-head { position: relative; display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 1.08rem 1.15rem 1rem; color: white; background: linear-gradient(105deg, #05263a 0%, #0a4050 72%, #0c5960 100%); border-bottom: 4px solid #80cfc7; }
+.merchant-group-head::after { content: ""; position: absolute; inset: auto 0 -.5rem; height: .5rem; background: repeating-linear-gradient(90deg, #eff9f8 0 2.2rem, #ff7a4e 2.2rem 4.4rem); }
+.merchant-kicker, .posts-label { margin: 0 0 .28rem; color: #86ded5; font: 800 .6rem/1 "SF Mono", monospace; letter-spacing: .14em; }
+.merchant-title h3 { margin: 0; color: white; font-size: 1.48rem; letter-spacing: -.05em; }
+.merchant-title h3 a { color: inherit; text-decoration: none; text-decoration-thickness: 2px; text-underline-offset: .18em; }.merchant-title h3 a:hover { text-decoration: underline; }
+.merchant-summary { display: grid; gap: .22rem; text-align: right; }.merchant-summary strong { color: #ff9a74; font: 850 .86rem/1 "SF Mono", monospace; }.merchant-summary span { color: #b9d8da; font-size: .7rem; }
+.merchant-body { padding: .72rem 0 .95rem; background-color: #dce7e8; background-image: linear-gradient(135deg, rgba(255, 255, 255, .44) 25%, transparent 25%), linear-gradient(315deg, rgba(255, 255, 255, .44) 25%, transparent 25%); background-position: 0 0, 8px 8px; background-size: 16px 16px; }
+.stall-section-label { margin: 0; padding: .7rem 1rem .55rem; color: #31555d; background: transparent; border: 0; font-size: .62rem; }
+.merchant-offer-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; padding: .45rem 1rem 1rem; }
+.merchant-offer-list .merchant-view-row { grid-template-columns: minmax(0, 1fr) minmax(7.4rem, .82fr); grid-template-areas: "merchant merchant" "size price" "grade origin" "condition condition" "source posted"; align-items: stretch; gap: .68rem .72rem; min-width: 0; min-height: 18rem; padding: .88rem; overflow: hidden; background: linear-gradient(155deg, rgba(255, 255, 255, .98), rgba(245, 251, 251, .96)); border: 1px solid #aec4c7; border-radius: .72rem; box-shadow: 0 .38rem .8rem rgba(6, 40, 66, .12), inset 0 0 0 1px rgba(255, 255, 255, .85); }
+.merchant-offer-list .merchant-view-row::before { width: 100%; height: 3px; opacity: 1; background: linear-gradient(90deg, var(--tide), #82d6ce 72%, var(--coral)); }
+.merchant-view-row .merchant-cell { grid-area: merchant; align-content: start; padding: .18rem .1rem .72rem; border-bottom: 1px dashed #aac1c4; }
+.merchant-view-row .merchant-cell::before { content: none !important; }
+.stall-item-label { color: #628087; font: 850 .56rem/1 "SF Mono", monospace; letter-spacing: .1em; }
+.merchant-view-row .offer-item-name { display: block; margin-top: .28rem; color: var(--harbor); font-size: clamp(1.28rem, 2vw, 1.62rem); font-weight: 900; line-height: 1.05; letter-spacing: -.065em; }
+.merchant-view-row .size-cell { grid-area: size; min-height: 4.25rem; }
+.merchant-view-row .price-cell { grid-area: price; align-content: center; padding: .62rem .64rem; background: #fff7ef; border-left: 3px solid var(--coral); border-radius: .42rem; }
+.merchant-view-row .price { color: #9e3e20; font-size: 1.14rem; }
+.merchant-view-row .grade-cell { grid-area: grade; }
+.merchant-view-row .condition-cell { grid-area: condition; }
+.merchant-view-row .origin-cell { grid-area: origin; }
+.merchant-view-row .source-cell { grid-area: source; align-self: end; }
+.merchant-view-row .posted-time { grid-area: posted; align-self: end; text-align: right; }
+.merchant-view-row > [data-label]:not(.merchant-cell):not(.size-cell):not(.price-cell)::before { content: attr(data-label); display: block; margin-bottom: .24rem; color: #799097; font: 800 .53rem/1 "SF Mono", monospace; letter-spacing: .06em; }
+.merchant-view-row.sold-out .price-cell::after { display: none; }
+.merchant-body .reference-section { margin: .2rem 1rem .7rem; border-radius: .55rem; }.merchant-posts { margin: .75rem 1rem 0; padding-top: .8rem; border-top: 1px dashed #9eb6ba; }.post-details { border-bottom: 1px solid #c8d8da; }.post-details summary { display: flex; justify-content: space-between; gap: 1rem; padding: .72rem 0; color: var(--ink); cursor: pointer; list-style: none; font-size: .75rem; }.post-details summary::-webkit-details-marker { display: none; }.post-details summary::before { content: '+'; display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; margin-right: .35rem; border: 1px solid #96b6b8; border-radius: 50%; color: var(--tide); font-weight: 800; }.post-details[open] summary::before { content: '–'; }.post-details summary span { color: var(--muted); font: .68rem/1 "SF Mono", monospace; }.post-details summary b { margin-left: auto; font-weight: 800; }.post-original { margin: 0 0 .8rem 1.55rem; padding: .8rem; overflow: auto; color: #3b555b; background: #f5fafa; border-left: 2px solid #9dd4cf; font: .74rem/1.55 "SF Mono", monospace; white-space: pre-wrap; }
+
+@media (max-width: 1040px) { .merchant-offer-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.market-selector { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 23rem); gap: 1rem; min-height: 31rem; }
+.aquarium-scene, .market-alley { position: relative; min-width: 0; height: 31rem; overflow: hidden; border: 1px solid #4e9ea7; border-radius: 1rem; }
+.aquarium-scene { isolation: isolate; background: radial-gradient(circle at 24% 14%, rgba(220, 255, 255, .55) 0 1.2rem, transparent 1.3rem), radial-gradient(circle at 78% 28%, rgba(152, 235, 237, .3) 0 .85rem, transparent .92rem), linear-gradient(180deg, #a9e7e5 0%, #65c8d1 47%, #1b8aa0 100%); box-shadow: inset 0 1.5rem 0 rgba(255,255,255,.18), inset 0 -2.2rem 2.2rem rgba(3,49,79,.23), 0 .45rem 1rem rgba(6,40,66,.1); }
+.aquarium-scene::before, .aquarium-scene::after { content: ""; position: absolute; pointer-events: none; }
+.aquarium-scene::before { inset: 3.5rem 0 auto; height: 5px; opacity: .35; background: repeating-linear-gradient(90deg, transparent 0 2.3rem, rgba(255,255,255,.9) 2.3rem 2.7rem, transparent 2.7rem 5.2rem); }
+.aquarium-scene::after { inset: auto 0 0; z-index: 0; height: 21%; opacity: .96; background: radial-gradient(ellipse at 8% 74%, rgba(42,65,66,.9) 0 .34rem, transparent .38rem), radial-gradient(ellipse at 21% 38%, rgba(73,80,66,.8) 0 .26rem, transparent .3rem), radial-gradient(ellipse at 38% 72%, rgba(33,57,58,.84) 0 .42rem, transparent .47rem), radial-gradient(ellipse at 57% 42%, rgba(75,75,58,.75) 0 .25rem, transparent .3rem), radial-gradient(ellipse at 72% 71%, rgba(32,58,58,.9) 0 .38rem, transparent .43rem), radial-gradient(ellipse at 91% 45%, rgba(76,78,59,.76) 0 .3rem, transparent .35rem), repeating-radial-gradient(ellipse at 30% 92%, rgba(255,244,191,.35) 0 1px, transparent 1.6px 6px), linear-gradient(180deg, rgba(19,115,126,.35), #80755a 16%, #a99a75 54%, #695f4b 100%); box-shadow: inset 0 .75rem 1.1rem rgba(4,55,68,.36), inset 0 -1rem 1.6rem rgba(38,32,20,.25); }
+.market-alley { isolation: isolate; background-color: #e6ded0; background-image: linear-gradient(135deg, rgba(255,255,255,.4) 25%, transparent 25%), linear-gradient(315deg, rgba(255,255,255,.4) 25%, transparent 25%); background-size: 18px 18px; border-color: #c6a979; box-shadow: inset 0 0 0 6px rgba(255,255,255,.38), 0 .45rem 1rem rgba(6,40,66,.1); }
+.market-alley::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 3.9rem; background: repeating-linear-gradient(90deg, #bf9d70 0 4.2rem, #d8bb91 4.2rem 8.4rem); border-top: 3px solid #9f7d54; }
+.scene-head { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: end; gap: 1rem; padding: .82rem 1rem .7rem; color: white; background: rgba(4, 45, 65, .58); border-bottom: 1px solid rgba(255,255,255,.28); }
+.market-alley .scene-head { color: #3d2614; background: rgba(255, 244, 223, .84); border-bottom-color: #c9a77b; }
+.scene-head span { color: #a4f3e9; font: 850 .58rem/1 "SF Mono", monospace; letter-spacing: .13em; text-transform: uppercase; }.market-alley .scene-head span { color: #b35d31; }.scene-head strong { font-size: .77rem; letter-spacing: -.025em; }
+.aquarium-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 80px; gap: .28rem .18rem; height: calc(100% - 3.2rem); padding: .6rem .65rem 1.45rem; }
+.fish-choice { position: relative; display: grid; align-content: center; justify-items: center; min-width: 0; padding: .15rem .1rem; color: #063b51; background: transparent; border: 1px solid transparent; border-radius: .55rem; text-align: center; }
+.fish-choice::before { content: ""; position: absolute; z-index: -1; inset: .12rem; opacity: 0; background: rgba(255,255,255,.56); border: 1px solid rgba(255,255,255,.78); border-radius: .48rem; transform: scale(.9); transition: opacity .16s ease, transform .16s ease; }
+.fish-choice:hover::before, .fish-choice.selected::before { opacity: 1; transform: scale(1); }.fish-choice.selected { color: #052f42; }.fish-choice.selected::after { content: ""; position: absolute; inset: .08rem; border: 2px solid #ff7445; border-radius: .52rem; box-shadow: 0 0 0 2px rgba(255,255,255,.55), 0 .18rem .5rem rgba(2,74,93,.22); }
+.seafood-sprite, .detail-fish-sprite, .inspector-sprite, .stall-sprite, .inspector-stall-sprite { display: block; background-repeat: no-repeat; image-rendering: pixelated; }
+.seafood-sprite { width: min(100%, 4.35rem); height: 3.25rem; filter: drop-shadow(0 .18rem .12rem rgba(3, 58, 75, .28)); }.fish-choice:hover .seafood-sprite, .fish-choice.selected .seafood-sprite { transform: translateY(-2px) scale(1.08); }
+.fish-choice-name { max-width: 100%; overflow: hidden; color: inherit; font-size: .67rem; font-weight: 850; letter-spacing: -.055em; line-height: 1.05; text-overflow: ellipsis; white-space: nowrap; }.fish-choice-count { position: absolute; right: .24rem; top: .22rem; display: grid; place-items: center; min-width: 1rem; height: 1rem; padding: 0 .15rem; color: white; background: #006e7c; border: 1px solid rgba(255,255,255,.72); border-radius: 999px; font: 800 .53rem/1 "SF Mono", monospace; }.fish-choice.category-1 .fish-choice-count { background: #bf572e; }.fish-choice.category-2 .fish-choice-count { background: #5a678e; }
+.stall-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: .25rem .4rem; height: calc(100% - 3.1rem); padding: .42rem .6rem 2.65rem; }
+.stall-choice { position: relative; min-width: 0; overflow: hidden; background: transparent; border: 2px solid transparent; border-radius: .62rem; }.stall-choice::before { content: ""; position: absolute; z-index: -1; inset: .2rem; opacity: 0; background: rgba(255,255,255,.46); border-radius: .5rem; box-shadow: 0 .2rem .5rem rgba(77,45,20,.16); transition: opacity .16s ease; }.stall-choice:hover::before, .stall-choice.selected::before { opacity: 1; }.stall-choice.selected { border-color: #ff7445; box-shadow: 0 0 0 2px rgba(255,255,255,.7), 0 .2rem .65rem rgba(103,55,24,.28); }
+.stall-sprite { width: 100%; height: 100%; background-position: center; filter: drop-shadow(0 .2rem .12rem rgba(74,46,16,.22)); }.stall-count { position: absolute; inset: auto 12% 7%; padding: .19rem .32rem; overflow: hidden; color: white; background: rgba(7,42,53,.82); border: 1px solid rgba(255,255,255,.45); border-radius: .25rem; font: 800 .55rem/1 "SF Mono", monospace; text-overflow: ellipsis; white-space: nowrap; }
+.market-inspector { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; min-height: 31rem; overflow: hidden; color: #143643; background: #fbffff; border: 1px solid #b7d4d7; border-radius: 1rem; box-shadow: 0 .45rem 1rem rgba(6,40,66,.1); }
+.inspector-head { padding: 1rem .95rem .76rem; background: linear-gradient(135deg, #e3f5f3, #fbffff); border-bottom: 1px solid #d5e9e8; }.inspector-identity { display: flex; align-items: center; gap: .72rem; min-width: 0; }.inspector-sprite { flex: 0 0 4.15rem; width: 4.15rem; height: 3.4rem; filter: drop-shadow(0 .18rem .12rem rgba(3,58,75,.18)); }.inspector-stall-sprite { flex: 0 0 4.8rem; width: 4.8rem; height: 3.7rem; }.inspector-kicker { margin: 0 0 .24rem; color: #26848b; font: 800 .56rem/1 "SF Mono", monospace; letter-spacing: .1em; }.inspector-head h3 { margin: 0; overflow: hidden; color: var(--harbor); font-size: 1.35rem; letter-spacing: -.06em; text-overflow: ellipsis; white-space: nowrap; }.inspector-head h3 a { color: inherit; text-decoration: none; }.inspector-head h3 a:hover { text-decoration: underline; }.inspector-head span { color: var(--muted); font-size: .68rem; }
+.inspector-metrics { display: grid; grid-template-columns: repeat(3, 1fr); padding: .68rem .8rem; border-bottom: 1px solid #e1eeee; }.inspector-metrics > div { display: grid; gap: .2rem; min-width: 0; padding: 0 .32rem; border-right: 1px solid #e3eeee; }.inspector-metrics > div:last-child { border-right: 0; }.inspector-metrics span { color: #71868e; font-size: .57rem; }.inspector-metrics strong { overflow: hidden; color: var(--harbor); font: 850 .76rem/1.15 "SF Mono", monospace; letter-spacing: -.06em; text-overflow: ellipsis; white-space: nowrap; }
+.inspector-list-title { margin: 0; padding: .64rem .85rem .46rem; color: #3f6971; font: 850 .59rem/1 "SF Mono", monospace; letter-spacing: .08em; }.market-detail-list { min-height: 0; overflow: auto; padding: 0 .72rem .45rem; scrollbar-color: #99c8c6 transparent; }.market-detail-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4.4rem, .8fr) auto auto; align-items: center; gap: .35rem; padding: .48rem .18rem; border-bottom: 1px solid #e6f0f0; }.market-detail-row.with-item { grid-template-columns: 2rem minmax(0, 1fr) minmax(4.4rem, .8fr) auto auto; }.market-detail-row:last-child { border-bottom: 0; }.market-detail-row .merchant-name, .detail-item-name { overflow: hidden; color: #1a4857; font-size: .72rem; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }.market-detail-row .merchant-name { text-decoration: none; }.market-detail-row .merchant-name:hover { color: var(--tide); text-decoration: underline; }.detail-fish-sprite { width: 1.9rem; height: 1.55rem; }.detail-condition { overflow: hidden; color: #71858b; font-size: .58rem; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }.detail-price { color: #b24a27; font: 850 .7rem/1 "SF Mono", monospace; letter-spacing: -.06em; white-space: nowrap; }.detail-source { padding: .18rem .24rem; color: #147079; background: #e6f5f3; border-radius: .22rem; font: 800 .5rem/1 "SF Mono", monospace; text-decoration: none; }.inspector-empty, .inspector-more { margin: .75rem .16rem; color: var(--muted); font-size: .67rem; }.inspector-more { margin: .35rem .9rem .65rem; color: #44727a; text-align: right; }
+.lower-grid { display: grid; grid-template-columns: 1.1fr .9fr; border: 1px solid var(--line); border-top: 0; background: #f7fcfc; }.source-panel, .review-panel { padding: 1.35rem 1.25rem; }.review-panel { border-left: 1px solid var(--line); }.compact { margin-bottom: .6rem; }.compact h2 { font-size: 1rem; }
+.source-list, .review-list { display: grid; gap: .48rem; }.source-row, .review-row { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; padding: .52rem .62rem; border-radius: .4rem; background: white; border: 1px solid #dce9eb; font-size: .78rem; }.source-row span, .review-row span { color: var(--muted); font-size: .67rem; }.status-ok { color: var(--tide) !important; font-weight: 800; }.status-failed { color: #c53c23 !important; font-weight: 800; }.review-row { display: grid; gap: .22rem; }.review-row strong { font-size: .76rem; }.review-row p { margin: 0; color: var(--muted); font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+footer { padding: .9rem 1.25rem; color: #5b7279; background: #d0e7e8; border-radius: 0 0 1.35rem 1.35rem; font-size: .7rem; }
+
+@media (max-width: 720px) { .shell { width: min(100% - 1rem, 1180px); margin-top: .5rem; }.masthead { display: block; padding: 1.7rem 1.4rem; min-height: 18rem; }.auction-clock { margin-top: 1.2rem; width: fit-content; }.ticker { grid-template-columns: 1fr 1fr; }.ticker-item:nth-child(even) { border-right: 0; }.ticker-item:nth-child(n+3) { border-top: 1px solid var(--line); }.collect-button { min-height: 3rem; grid-column: 1 / -1; }.controls { flex-wrap: wrap; }.search-control { min-width: 100%; order: 3; }.date-ledger { padding-inline: .8rem; }.date-ledger-copy { align-items: start; }.date-ledger-copy > p { max-width: 9.2rem; line-height: 1.35; }.date-rail { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 8.3rem; overflow-x: auto; padding: .15rem .15rem .55rem; scroll-snap-type: x proximity; }.market-date { scroll-snap-align: start; }.board > .section-title-row { display: block; }.board-actions { justify-items: stretch; margin-top: .8rem; }.view-switch { width: 100%; justify-content: stretch; }.view-button { flex: 1; white-space: nowrap; }.item-group-head, .merchant-group-head { padding-inline: .8rem; }.item-group-name, .merchant-title h3 { font-size: 1.12rem; }.item-group-head::after { right: 5.8rem; font-size: 3.8rem; }.item-group-table, .merchant-offer-list, .reference-section { overflow-x: visible; }.offer-header, .reference-header { display: none; }.offer-row, .offer-row.merchant-view-row, .reference-row { min-width: 0; grid-template-columns: 1fr 1fr; gap: .8rem .7rem; padding: .85rem .8rem; }.offer-row > [data-label]::before, .reference-row > [data-label]::before { content: attr(data-label); display: block; margin-bottom: .25rem; color: var(--muted); font: 800 .58rem/1 "SF Mono", monospace; letter-spacing: .04em; }.offer-row .size-cell::before { content: "마리당 크기"; display: block; margin: 0; color: #8bd9d1; letter-spacing: .06em; }.offer-row .size-cell.size-missing::before { color: #71878c; }.merchant-view-row .merchant-cell { grid-column: 1 / -1; }.reference-note-cell { grid-column: 1 / -1; }.price-cell, .posted-time { text-align: left; }.posted-time { white-space: normal; }.lower-grid { grid-template-columns: 1fr; }.review-panel { border-left: 0; border-top: 1px solid var(--line); }.board-note { display: none; }.post-details summary { align-items: center; }.post-details summary b { text-align: right; }.post-original { margin-left: 0; } }
+@media (max-width: 720px) { .merchant-group-head { padding-block: 1rem .92rem; }.merchant-title h3 { font-size: 1.32rem; }.merchant-summary strong { font-size: .72rem; }.merchant-offer-list { grid-template-columns: 1fr; gap: .78rem; padding: .4rem .72rem .8rem; }.merchant-offer-list .merchant-view-row { grid-template-columns: minmax(0, 1fr) minmax(7rem, .82fr); grid-template-areas: "merchant merchant" "size price" "grade origin" "condition condition" "source posted"; min-height: 0; padding: .8rem; }.stall-section-label { padding-inline: .75rem; }.merchant-body .reference-section { margin-inline: .72rem; } }
+@media (prefers-reduced-motion: no-preference) { .size-cell { transition: transform .15s ease, box-shadow .15s ease; }.offer-row:hover .size-cell { transform: translateY(-1px); box-shadow: 0 .35rem .85rem rgba(6, 40, 66, .2), inset 0 0 0 1px rgba(255, 255, 255, .1); } }
+@media (max-width: 1020px) { .market-selector { grid-template-columns: minmax(0, 1fr) 19rem; }.aquarium-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+@media (max-width: 820px) { .market-selector { grid-template-columns: 1fr; min-height: 0; }.aquarium-scene, .market-alley { height: 29rem; }.market-inspector { min-height: 22rem; max-height: 29rem; }.aquarium-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }.stall-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }.fish-choice-name { font-size: .64rem; } }
+@media (max-width: 560px) { .aquarium-scene, .market-alley { height: 30rem; border-radius: .78rem; }.aquarium-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 74px; gap: .26rem .18rem; padding-inline: .42rem; overflow-y: auto; }.fish-choice-count { right: .08rem; top: .08rem; }.seafood-sprite { height: 3rem; }.stall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .18rem; padding-inline: .34rem; }.market-inspector { min-height: 23rem; border-radius: .78rem; }.market-detail-row { grid-template-columns: minmax(0, 1fr) minmax(4rem, .75fr) auto auto; gap: .25rem; }.market-detail-row.with-item { grid-template-columns: 1.8rem minmax(0, 1fr) minmax(4rem, .75fr) auto auto; }.detail-condition { display: none; }.market-detail-row.with-item .detail-condition { display: inline; }.inspector-head h3 { font-size: 1.18rem; }.inspector-metrics { padding-inline: .55rem; }.scene-head { padding-inline: .72rem; }.scene-head strong { font-size: .68rem; } }
+
+/* Interactive market scenes: the aquarium fills the viewport; detail lives in a deliberate popup. */
+.market-selector { display: block; min-height: 0; }
+.stall-selector { min-height: 31rem; }
+.market-alley { height: auto; min-height: 31rem; overflow: visible; }
+.stall-grid { height: auto; min-height: 27.9rem; grid-auto-rows: minmax(12rem, 1fr); grid-template-rows: none; padding-bottom: 2.65rem; }
+.species-pending { display: grid; place-items: center; color: #dffbfb; background: radial-gradient(circle, rgba(255,255,255,.48), rgba(255,255,255,.1) 52%, transparent 54%); font: 900 2rem/1 Georgia, serif; }
+
+.market-popup { width: min(45rem, calc(100vw - 2rem)); max-height: min(47rem, calc(100vh - 2rem)); margin: auto; padding: 0; overflow: hidden; color: #143643; background: transparent; border: 0; border-radius: 1.1rem; box-shadow: 0 1.2rem 3rem rgba(1,23,37,.35); }
+.market-popup::backdrop { background: rgba(3, 25, 40, .68); backdrop-filter: blur(4px); }
+.market-popup .market-inspector { min-height: 0; max-height: min(47rem, calc(100vh - 2rem)); border: 0; border-radius: 1.1rem; box-shadow: none; }
+.market-popup .market-detail-list { max-height: min(26rem, calc(100vh - 18rem)); padding-bottom: .8rem; }
+.market-popup .inspector-head { padding: 1.15rem 3.7rem 1rem 1.1rem; }
+.popup-close { position: absolute; z-index: 4; top: .75rem; right: .75rem; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; color: #1a4c59; background: rgba(255,255,255,.78); border: 1px solid #b7d4d7; border-radius: 50%; font-size: 1.55rem; line-height: 1; }
+.popup-close:hover { color: white; background: var(--harbor); border-color: var(--harbor); }
+
+body.immersive-items { overflow: hidden; background: #052e48; }
+body.immersive-items .shell { width: 100%; max-width: none; margin: 0; }
+body.immersive-items .masthead, body.immersive-items .ticker, body.immersive-items .controls, body.immersive-items .date-ledger, body.immersive-items .lower-grid, body.immersive-items footer { display: none; }
+body.immersive-items .board { position: relative; min-height: 100vh; padding: 0; overflow: hidden; background: #062f48; border: 0; border-radius: 0; }
+body.immersive-items .board > .section-title-row { position: absolute; z-index: 5; top: .8rem; left: .9rem; right: .9rem; display: flex; align-items: center; margin: 0; padding: .55rem .65rem .55rem 1rem; color: white; background: rgba(2, 35, 54, .67); border: 1px solid rgba(188,244,239,.35); border-radius: .72rem; box-shadow: 0 .4rem 1.2rem rgba(0,0,0,.16); backdrop-filter: blur(6px); }
+body.immersive-items .section-kicker, body.immersive-items .board-date { display: none; }
+body.immersive-items .board h2 { color: white; font-size: clamp(1rem, 2vw, 1.35rem); }
+body.immersive-items .board-note { margin: 0; color: #b9f4ef; font-size: .66rem; }
+body.immersive-items .view-switch { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.28); }
+body.immersive-items .view-button { color: #d9ffff; }
+body.immersive-items .view-button.active { color: #07334d; background: #c9faf1; }
+body.immersive-items .market-selector { min-height: 100vh; }
+body.immersive-items .aquarium-scene { height: 100vh; border: 0; border-radius: 0; box-shadow: none; }
+body.immersive-items.is-loading .board > .section-title-row { pointer-events: none; opacity: .82; }
+body.immersive-items.is-loading .market-header-controls { visibility: hidden; }
+body.immersive-items.is-loading .aquarium-loading-shell { min-height: 100vh; }
+body.immersive-items.is-loading .aquarium-loading-scene { height: 100vh; }
+.aquarium-loading-water { position: relative; display: grid; place-items: center; height: calc(100% - 3.2rem); overflow: hidden; }
+.aquarium-loading-water::before { content: ""; position: absolute; inset: 0; opacity: .24; background: repeating-linear-gradient(0deg, transparent 0 4.2rem, rgba(255,255,255,.48) 4.25rem 4.35rem); }
+.aquarium-loading-water p { position: relative; z-index: 1; margin: 0; padding: .55rem .75rem; color: #e9ffff; background: rgba(3, 49, 70, .42); border: 1px solid rgba(232,255,255,.42); border-radius: 999px; font: 800 .72rem/1 "SF Mono", monospace; letter-spacing: -.04em; }
+.loading-fish { position: absolute; width: 4rem; height: 2.05rem; opacity: .52; background: rgba(222,255,252,.78); clip-path: polygon(0 50%, 25% 15%, 70% 13%, 100% 0, 87% 50%, 100% 100%, 70% 87%, 25% 85%); }
+.loading-fish-one { top: 34%; left: 23%; animation: loading-fish-drift 2.8s cubic-bezier(.25,1,.5,1) infinite alternate; }
+.loading-fish-two { top: 61%; right: 21%; width: 2.9rem; height: 1.48rem; opacity: .34; transform: scaleX(-1); animation: loading-fish-drift 3.45s cubic-bezier(.25,1,.5,1) -.8s infinite alternate; }
+@keyframes loading-fish-drift { from { translate: -8px 2px; } to { translate: 12px -3px; } }
+@media (prefers-reduced-motion: reduce) { .loading-fish { animation: none; } }
+body.immersive-items .scene-head { position: absolute; z-index: 3; top: 4.55rem; left: .9rem; padding: .38rem .6rem; color: #defdf9; background: rgba(3,48,70,.48); border: 1px solid rgba(225,255,255,.36); border-radius: 999px; backdrop-filter: blur(3px); }
+body.immersive-items .scene-head strong { display: none; }
+body.immersive-items .aquarium-grid { height: 100vh; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; gap: .55rem .32rem; padding: 6.6rem 1.35rem 2.8rem; }
+body.immersive-items .fish-choice { padding: .3rem .15rem; }
+body.immersive-items .seafood-sprite { width: min(100%, 7.1rem); height: clamp(4.3rem, 11vh, 7.2rem); }
+body.immersive-items .fish-choice-name { color: #02374d; font-size: clamp(.68rem, 1.3vw, .9rem); text-shadow: 0 1px rgba(255,255,255,.62); }
+body.immersive-items .fish-choice-count { right: 7%; top: 11%; }
+@media (max-width: 820px) { .market-alley { min-height: 0; }.stall-grid { min-height: 0; grid-auto-rows: minmax(10rem, 1fr); }.market-popup { width: calc(100vw - 1rem); max-height: calc(100vh - 1rem); }.market-popup .market-inspector { max-height: calc(100vh - 1rem); }.market-popup .market-detail-list { max-height: calc(100vh - 17rem); } body.immersive-items .board > .section-title-row { top: .45rem; left: .45rem; right: .45rem; padding: .45rem .5rem .45rem .7rem; } body.immersive-items .board-note { display: none; } body.immersive-items .scene-head { top: 3.9rem; left: .45rem; } body.immersive-items .aquarium-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(5.5rem, 1fr)); height: calc(100vh - 3.9rem); overflow-y: auto; padding: 4.9rem .52rem 1rem; } body.immersive-items .seafood-sprite { height: clamp(3.5rem, 9vh, 5.3rem); } body.immersive-items .fish-choice-count { top: 7%; right: 4%; } }
+
+/* Each species is an independent image: no neighbouring sprite can bleed into its frame. */
+img.seafood-sprite, img.detail-fish-sprite, img.inspector-sprite, img.stall-sprite, img.inspector-stall-sprite { object-fit: contain; object-position: center; image-rendering: auto; }
+/* Aquarium choreography: fish make short, infrequent swims; shellfish and crabs rest on the bed. */
+body.immersive-items .aquarium-grid { display: block; height: 100vh; padding: 0; overflow: hidden; }
+body.immersive-items .fish-choice { position: absolute; left: var(--fish-x); top: var(--fish-y); z-index: 2; width: calc(var(--fish-width) + 1.1rem); height: 6.8rem; padding: .18rem .08rem; }
+body.immersive-items .fish-choice.bottom-dweller { z-index: 3; }
+/* The floor is a single, collision-free lane. Each resident owns one bay;
+   its control and sprite both shrink inside that bay when the tray is full. */
+body.immersive-items .fish-choice.bottom-dweller { width: min(calc(var(--fish-width) + 1.1rem), calc(var(--floor-bay-width) - 1rem)); }
+body.immersive-items .fish-choice.bottom-dweller .fish-sprite-motion { width: min(var(--fish-width), calc(100% - .24rem)); }
+body.immersive-items .fish-choice.stationary { z-index: 4; }
+body.immersive-items .fish-sprite-motion { display: block; width: var(--fish-width); height: 4.7rem; margin: 0 auto; transform: translate(0, 0); }
+body.immersive-items .fish-choice.stationary .fish-sprite-motion { width: min(var(--fish-width), 5.35rem); }
+body.immersive-items .fish-choice.stationary.bottom-dweller .fish-sprite-motion { width: min(var(--fish-width), calc(100% - .24rem)); }
+body.immersive-items .fish-choice.is-swimming, body.immersive-items .fish-choice.is-crawling { will-change: transform; }
+body.immersive-items .fish-choice.is-crawling .fish-sprite-motion { animation: bottom-crawl-wiggle .72s ease-in-out infinite alternate; transform-origin: 50% 78%; }
+body.immersive-items .fish-sprite-motion .seafood-sprite { display: block; width: 100%; height: 100%; margin: 0; transform: scaleX(var(--swim-facing, 1)); transition: transform .18s ease; }
+body.immersive-items .fish-choice:hover .fish-sprite-motion .seafood-sprite, body.immersive-items .fish-choice:focus-visible .fish-sprite-motion .seafood-sprite { transform: translateY(-3px) scaleX(var(--swim-facing, 1)) scale(1.08); }
+body.immersive-items .fish-choice-name { position: relative; z-index: 1; margin-top: -.62rem; font-size: clamp(.62rem, 1.05vw, .86rem); }
+body.immersive-items .fish-choice-count { top: .2rem; right: .1rem; }
+@keyframes bottom-crawl-wiggle { from { transform: translateY(0) rotate(-1deg); } to { transform: translateY(-2px) rotate(1.2deg); } }
+@media (prefers-reduced-motion: reduce) { body.immersive-items .fish-sprite-motion { will-change: auto; transform: none !important; } }
+@media (max-width: 820px) { body.immersive-items .aquarium-grid { display: block; height: calc(100vh - 3.9rem); overflow: hidden; padding: 0; } body.immersive-items .fish-choice { height: 5.55rem; width: calc(var(--fish-width) + .65rem); } body.immersive-items .fish-sprite-motion { height: 3.75rem; max-width: 100%; } body.immersive-items .fish-choice.stationary .fish-sprite-motion { width: min(var(--fish-width), 4rem); } body.immersive-items .fish-choice-name { margin-top: -.44rem; font-size: .61rem; } }
+
+/* In the full-screen tank the active date rail remains within reach. */
+body.immersive-items .date-ledger { position: fixed; z-index: 8; right: .9rem; bottom: .8rem; display: block; width: min(37rem, calc(100vw - 1.8rem)); padding: .38rem .48rem .42rem; color: #e9ffff; background: rgba(2, 37, 54, .72); border: 1px solid rgba(188,244,239,.35); border-radius: .7rem; box-shadow: 0 .4rem 1.2rem rgba(0,0,0,.18); backdrop-filter: blur(7px); }
+body.immersive-items .date-ledger-copy { display: none; }
+body.immersive-items .date-rail { gap: .25rem; }
+body.immersive-items .market-date { min-height: 2.85rem; padding: .36rem .42rem; background: rgba(14,65,84,.86); border-color: rgba(137,210,210,.45); }
+body.immersive-items .market-date-number { font-size: .8rem; }
+body.immersive-items .market-date-count { display: none; }
+
+/* The merchants use the same full-screen stage, but as a market aisle instead of a tank. */
+body.immersive-merchants { overflow: hidden; background: #081d29; }
+body.immersive-merchants .shell { width: 100%; max-width: none; margin: 0; }
+body.immersive-merchants .masthead, body.immersive-merchants .ticker, body.immersive-merchants .controls, body.immersive-merchants .date-ledger, body.immersive-merchants .lower-grid, body.immersive-merchants footer { display: none; }
+body.immersive-merchants .board { position: relative; min-height: 100vh; padding: 0; overflow: hidden; background: #081d29; border: 0; border-radius: 0; }
+body.immersive-merchants .board > .section-title-row { position: absolute; z-index: 5; top: .8rem; left: .9rem; right: .9rem; display: flex; align-items: center; margin: 0; padding: .55rem .65rem .55rem 1rem; color: white; background: rgba(9,26,34,.72); border: 1px solid rgba(241,204,144,.38); border-radius: .72rem; box-shadow: 0 .4rem 1.2rem rgba(0,0,0,.2); backdrop-filter: blur(6px); }
+body.immersive-merchants .section-kicker, body.immersive-merchants .board-date { display: none; }
+body.immersive-merchants .board h2 { color: #fff6e7; font-size: clamp(1rem, 2vw, 1.35rem); }
+body.immersive-merchants .board-note { margin: 0; color: #f1d7af; font-size: .66rem; }
+body.immersive-merchants .view-switch { background: rgba(255,255,255,.1); border-color: rgba(255,241,215,.3); }
+body.immersive-merchants .view-button { color: #fff1d8; }
+body.immersive-merchants .view-button.active { color: #31200e; background: #ffe0a4; }
+body.immersive-merchants .market-selector, body.immersive-merchants .market-alley { min-height: 100vh; height: 100vh; border: 0; border-radius: 0; box-shadow: none; }
+body.immersive-merchants .market-alley { background-color: #071a23; background-image: radial-gradient(circle at 20% 20%, rgba(36,111,119,.35), transparent 28%), linear-gradient(180deg, #102e39, #071a23 70%); }
+body.immersive-merchants .scene-head { position: absolute; z-index: 3; top: 4.55rem; left: .9rem; padding: .38rem .6rem; color: #fff2dc; background: rgba(35,27,18,.58); border: 1px solid rgba(255,230,184,.36); border-radius: 999px; backdrop-filter: blur(3px); }
+body.immersive-merchants .scene-head strong { display: none; }
+/* The stage heading already names each scene; an in-scene badge only repeated it. */
+body.immersive-items .scene-head,
+body.immersive-merchants .scene-head { display: none; }
+body.immersive-merchants .stall-grid { display: grid; height: 100vh; min-height: 0; padding: 6.3rem 1.6rem 1.55rem; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 1rem .9rem; }
+body.immersive-merchants .stall-choice { min-height: 0; overflow: hidden; border-radius: .9rem; background: rgba(3,18,24,.3); }
+body.immersive-merchants .stall-sprite { width: 100%; height: 100%; object-fit: contain; object-position: center; filter: drop-shadow(0 .35rem .45rem rgba(0,0,0,.28)); }
+body.immersive-merchants .stall-count { inset: auto .6rem .55rem auto; padding: .28rem .42rem; background: rgba(5,25,32,.8); border-radius: .3rem; font-size: .58rem; }
+@media (max-width: 820px) { body.immersive-items .date-ledger { left: .45rem; right: .45rem; bottom: .45rem; width: auto; } body.immersive-merchants .board > .section-title-row { top: .45rem; left: .45rem; right: .45rem; padding: .45rem .5rem .45rem .7rem; } body.immersive-merchants .scene-head { top: 3.9rem; left: .45rem; } body.immersive-merchants .stall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(13rem, 1fr)); height: calc(100vh - 3.9rem); overflow-y: auto; padding: 4.9rem .55rem .75rem; gap: .6rem; } }
+
+/* The stage header is the only persistent control surface in either full-screen view. */
+.market-header-controls { display: flex; align-items: center; justify-content: end; gap: .45rem; }
+.scene-tool { min-height: 2rem; padding: .42rem .62rem; color: #e8ffff; background: rgba(5,52,71,.48); border: 1px solid rgba(212,255,250,.45); border-radius: .48rem; font: 850 .68rem/1 "SF Mono", "SFMono-Regular", monospace; letter-spacing: -.04em; white-space: nowrap; }
+.scene-tool:hover, .scene-tool:focus-visible { color: #032f47; background: #d3fff7; border-color: #d3fff7; outline: 0; }
+.scene-tool.is-pinned { color: #34200c; background: #ffdf9b; border-color: #ffdf9b; box-shadow: 0 0 0 2px rgba(255,223,155,.18); }
+.date-tool { position: relative; display: inline-grid; place-items: center; cursor: pointer; }
+.date-picker { position: fixed; z-index: 30; width: min(21rem, calc(100vw - 1rem)); padding: .72rem; color: #183d4b; background: #f9ffff; border: 1px solid #9ccbc8; border-radius: .82rem; box-shadow: 0 .9rem 2.4rem rgba(2, 35, 54, .31), 0 0 0 3px rgba(119, 220, 208, .13); }
+.date-picker-head { display: grid; grid-template-columns: 2rem 1fr 2rem; align-items: center; gap: .4rem; padding: .05rem 0 .62rem; border-bottom: 1px solid #d9eeec; text-align: center; }
+.date-picker-head div { display: grid; gap: .14rem; }.date-picker-head span { color: #5f8589; font: 800 .53rem/1 "SF Mono", monospace; letter-spacing: .1em; }.date-picker-head strong { color: #053a50; font-size: .97rem; letter-spacing: -.04em; }
+.date-picker-nav { display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; color: #176973; background: #e6f7f4; border: 1px solid #b8dfda; border-radius: .45rem; font-size: 1.35rem; line-height: 1; }.date-picker-nav:hover:not(:disabled), .date-picker-nav:focus-visible:not(:disabled) { color: white; background: #08777d; border-color: #08777d; outline: 0; }.date-picker-nav:disabled { opacity: .3; cursor: default; }
+.date-picker-weekdays, .date-picker-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .25rem; }.date-picker-weekdays { padding: .62rem .06rem .3rem; color: #729499; text-align: center; font: 800 .56rem/1 "SF Mono", monospace; }.date-picker-weekdays span:first-child { color: #c75845; }.date-picker-weekdays span:last-child { color: #237a9b; }
+.date-picker-grid { min-height: 11.3rem; }.date-picker-grid > span { min-height: 2.15rem; }.calendar-day { position: relative; min-height: 2.15rem; padding: 0; color: #99adb0; background: #f0f5f5; border: 1px solid transparent; border-radius: .42rem; font: 800 .73rem/1 "SF Mono", monospace; }.calendar-day:disabled { cursor: default; opacity: .48; }.calendar-day.complete { color: #063c4c; background: #d9f5ef; border-color: #80cdc2; box-shadow: inset 0 -2px 0 #43b9ad; }.calendar-day.complete::after { content: "수집"; position: absolute; right: .12rem; bottom: .1rem; color: #17746f; font: 800 .39rem/1 "SF Mono", monospace; letter-spacing: -.06em; }.calendar-day.complete:hover, .calendar-day.complete:focus-visible { color: #fff; background: #087b80; border-color: #087b80; outline: 0; transform: translateY(-1px); box-shadow: 0 .25rem .55rem rgba(2, 70, 76, .25); transition: transform .14s cubic-bezier(.22,1,.36,1), background-color .14s ease, color .14s ease, box-shadow .14s ease; }.calendar-day.complete:hover::after, .calendar-day.complete:focus-visible::after { color: #d8fffb; }.calendar-day.active { color: #44200e; background: #ffe0a5; border-color: #e98050; box-shadow: inset 0 -2px 0 #e56a3d, 0 0 0 2px rgba(255,114,65,.17); }.calendar-day.active::after { color: #9e3e20; content: "선택"; }
+.date-picker-hint { margin: .66rem 0 .05rem; padding-top: .55rem; color: #527177; border-top: 1px solid #d9eeec; font-size: .63rem; line-height: 1.35; text-align: center; }
+.collect-scene-tool { color: #052f42; background: #aef3e8; border-color: #aef3e8; }
+.collect-scene-tool:hover, .collect-scene-tool:focus-visible { color: #052f42; background: #fff3c8; border-color: #fff3c8; }
+body.immersive-items .date-ledger { display: none; }
+body.immersive-items .market-header-controls, body.immersive-merchants .market-header-controls { gap: .42rem; }
+body.immersive-merchants .scene-tool { color: #fff0d6; background: rgba(57,36,17,.48); border-color: rgba(255,232,190,.42); }
+body.immersive-merchants .scene-tool:hover, body.immersive-merchants .scene-tool:focus-visible { color: #31200e; background: #ffe0a4; border-color: #ffe0a4; }
+body.immersive-merchants .collect-scene-tool { color: #31200e; background: #ffe0a4; border-color: #ffe0a4; }
+
+/* In fixed mode, buttons stay put but all residents retain a quiet movement. */
+body.immersive-items .aquarium-pinned .fish-choice .fish-sprite-motion { animation: pinned-fish-wiggle 1.65s ease-in-out infinite alternate; transform-origin: 48% 72%; }
+body.immersive-items .aquarium-pinned .fish-choice:nth-child(3n) .fish-sprite-motion { animation-delay: -.65s; }
+body.immersive-items .aquarium-pinned .fish-choice:nth-child(4n) .fish-sprite-motion { animation-duration: 2.08s; }
+@keyframes pinned-fish-wiggle { from { transform: translateX(-1px) rotate(-.7deg); } to { transform: translateX(1px) rotate(.7deg); } }
+
+/* Popup data is deliberately large: item, size, price, and source can be scanned at a glance. */
+.market-popup { width: min(58rem, calc(100vw - 2rem)); }
+.market-popup .market-inspector { background: #f7fcfc; }
+.market-popup .inspector-head { padding: 1.4rem 4.25rem 1.12rem 1.35rem; background: linear-gradient(135deg, #d8f1ee, #faffff 63%); }
+.market-popup .inspector-head h3 { font-size: clamp(1.35rem, 3vw, 2rem); }
+.market-popup .inspector-head span { font-size: .82rem; }
+.market-popup .inspector-kicker { font-size: .68rem; }
+.market-popup .inspector-sprite { flex-basis: 5.2rem; width: 5.2rem; height: 4.25rem; }
+.market-popup .inspector-stall-sprite { flex-basis: 6.6rem; width: 6.6rem; height: 5rem; }
+.market-popup .inspector-metrics { padding: .85rem 1.1rem; }
+.market-popup .inspector-metrics span { font-size: .7rem; }
+.market-popup .inspector-metrics strong { font-size: .98rem; }
+.market-popup .inspector-list-title { padding: .9rem 1.15rem .62rem; font-size: .73rem; }
+.market-popup .market-detail-list { padding: 0 1rem 1rem; }
+.market-popup .market-detail-row { grid-template-columns: minmax(0, 1.3fr) minmax(11rem, 1.25fr) minmax(6.8rem, .55fr) auto; gap: .65rem; min-height: 3.5rem; padding: .7rem .55rem; border: 1px solid #dceceb; border-width: 0 0 1px; }
+.market-popup .market-detail-row.with-item { grid-template-columns: 3rem minmax(0, 1.15fr) minmax(11rem, 1.25fr) minmax(6.8rem, .55fr) auto; }
+.market-popup .market-detail-row .merchant-name, .market-popup .detail-item-name { font-size: 1rem; letter-spacing: -.045em; }
+.market-popup .detail-fish-sprite { width: 2.65rem; height: 2.15rem; }
+.market-popup .detail-condition { color: #355b65; font-size: .82rem; white-space: normal; }
+.market-popup .detail-price { color: #ae3e1d; font-size: 1rem; }
+.market-popup .detail-source { padding: .42rem .52rem; border: 1px solid #b9dfdb; border-radius: .35rem; font-size: .67rem; }
+body.immersive-merchants .stall-sprite { image-rendering: auto; }
+@media (max-width: 820px) {
+  .market-header-controls { gap: .28rem; }
+  .scene-tool { min-height: 1.82rem; padding: .36rem .42rem; font-size: .59rem; }
+  .market-header-controls .view-switch { margin-left: .08rem; }
+  .market-popup .market-detail-row, .market-popup .market-detail-row.with-item { grid-template-columns: minmax(0, 1fr) minmax(5.8rem, .72fr) auto; gap: .36rem; min-height: 0; }
+  .market-popup .market-detail-row.with-item .detail-fish-sprite { display: none; }
+  .market-popup .detail-condition { grid-column: 1 / -1; font-size: .74rem; }
+  .market-popup .market-detail-row .merchant-name, .market-popup .detail-item-name { font-size: .92rem; }
+  .market-popup .detail-price { font-size: .9rem; }
+}
+@media (prefers-reduced-motion: reduce) { body.immersive-items .aquarium-pinned .fish-choice .fish-sprite-motion { animation: none; } }

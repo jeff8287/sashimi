@@ -1,0 +1,9 @@
+# Copy to ~/.cloudflared/config.yml after creating a named tunnel.
+# The tunnel connects the public hostname to the loopback-only app.
+tunnel: YOUR_TUNNEL_ID
+credentials-file: /Users/YOUR_USER/.cloudflared/YOUR_TUNNEL_ID.json
+
+ingress:
+  - hostname: prices.example.com
+    service: http://127.0.0.1:4317
+  - service: http_status:404

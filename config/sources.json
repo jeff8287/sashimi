@@ -1,0 +1,101 @@
+[
+  {
+    "id": "band-chamjoeun",
+    "platform": "band",
+    "merchantId": "chamjoeun",
+    "merchantName": "참조은수산",
+    "url": "https://www.band.us/page/96034341/post",
+    "authorHints": [
+      "노량진참조은수산"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "band-yunho",
+    "platform": "band",
+    "merchantId": "yunho",
+    "merchantName": "윤호수산",
+    "url": "https://www.band.us/band/96356833/post",
+    "authorHints": [],
+    "enabled": true
+  },
+  {
+    "id": "band-seongjeon",
+    "platform": "band",
+    "merchantId": "seongjeon",
+    "merchantName": "성전물산",
+    "url": "https://www.band.us/band/90317615/post",
+    "authorHints": [
+      "성전"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "band-seoul",
+    "platform": "band",
+    "merchantId": "seoul",
+    "merchantName": "서울수산",
+    "url": "https://www.band.us/band/00000001/post",
+    "authorHints": [],
+    "imageText": true,
+    "imageTextPattern": "\\d{1,2}/\\d{1,2}[^\\n]*단가표",
+    "priceDateFromText": true,
+    "public": false,
+    "enabled": true
+  },
+  {
+    "id": "band-julpo",
+    "platform": "band",
+    "merchantId": "julpo",
+    "merchantName": "줄포상회",
+    "url": "https://www.band.us/band/89710000/post",
+    "authorHints": [
+      "노량진 줄포상회"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "band-samyang",
+    "platform": "band",
+    "merchantId": "samyang",
+    "merchantName": "OK삼양물산",
+    "url": "https://www.band.us/band/00000002/post",
+    "authorHints": [
+      "삼양물산"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "band-yeosu",
+    "platform": "band",
+    "merchantId": "yeosu",
+    "merchantName": "여수상회",
+    "url": "https://www.band.us/band/00000003/post",
+    "authorHints": [
+      "여수상회"
+    ],
+    "enabled": false
+  },
+  {
+    "id": "band-cityfisher",
+    "platform": "band",
+    "merchantId": "cityfisher",
+    "merchantName": "도시어부",
+    "url": "https://www.band.us/band/00000004/post",
+    "authorHints": [
+      "도시어부"
+    ],
+    "enabled": false
+  },
+  {
+    "id": "band-mideum",
+    "platform": "band",
+    "merchantId": "mideum",
+    "merchantName": "믿음수산",
+    "url": "https://www.band.us/band/00000005/post",
+    "authorHints": [
+      "믿음수산"
+    ],
+    "enabled": false
+  }
+]

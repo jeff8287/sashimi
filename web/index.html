@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#062842" />
+    <title>노량진 시세판</title>
+    <link rel="stylesheet" href="style.css?v=20260730-v5" />
+  </head>
+  <body class="immersive-items is-loading">
+    <main class="shell">
+      <header class="masthead">
+        <div class="brand-lockup">
+          <p class="eyebrow">NORYANGJIN · MORNING BOARD</p>
+          <h1>노량진 <span>시세판</span></h1>
+          <p class="deck">상회별 활어·선어 kg 가격을 같은 눈높이에서 봅니다.</p>
+        </div>
+        <div class="auction-clock" aria-live="polite">
+          <span class="clock-label">현재 판</span>
+          <strong id="asOf">불러오는 중</strong>
+        </div>
+      </header>
+
+      <section class="ticker" aria-label="상태 요약">
+        <div class="ticker-item"><span>확정 kg가격</span><strong id="confirmedCount">—</strong></div>
+        <div class="ticker-item"><span>참고 거래</span><strong id="referenceCount">—</strong></div>
+        <div class="ticker-item"><span>표시 품목</span><strong id="itemCount">—</strong></div>
+        <button class="collect-button" id="collectButton" type="button">지금 수집</button>
+      </section>
+
+      <section class="controls" aria-label="가격표 필터">
+        <label id="dateControl">
+          <span>조회·수집 날짜</span>
+          <input id="dateInput" type="date" />
+        </label>
+        <label class="search-control">
+          <span>품목 또는 상회</span>
+          <input id="searchInput" type="search" placeholder="예: 광어, 참조은" autocomplete="off" />
+        </label>
+        <label class="toggle-control">
+          <input id="soldOutInput" type="checkbox" />
+          <span>마감 포함</span>
+        </label>
+        <label class="toggle-control">
+          <input id="referenceInput" type="checkbox" checked />
+          <span>참고 거래 표시</span>
+        </label>
+      </section>
+
+      <section class="date-ledger" aria-labelledby="dateLedgerTitle">
+        <div class="date-ledger-copy">
+          <div>
+            <p class="section-kicker">7-DAY MARKET TAPE</p>
+            <h2 id="dateLedgerTitle">발행된 시세</h2>
+          </div>
+          <p><span class="date-legend-dot"></span>색이 찬 날짜만 선택할 수 있습니다.</p>
+        </div>
+        <div id="dateRail" class="date-rail" aria-label="최근 7일 데이터 현황"></div>
+      </section>
+
+      <section class="board" aria-labelledby="boardTitle">
+        <div class="section-title-row">
+          <div>
+            <p class="section-kicker">TODAY'S CATCH</p>
+            <h2 id="boardTitle">오늘의 수조</h2>
+            <p id="boardDate" class="board-date">기준 날짜 확인 중</p>
+          </div>
+          <div class="board-actions">
+            <div class="market-header-controls">
+              <button id="headerDateButton" class="scene-tool date-tool" type="button" aria-expanded="false" aria-controls="datePicker">
+                <span id="headerDateLabel">날짜 선택</span>
+              </button>
+              <button id="aquariumPinButton" class="scene-tool pin-tool" type="button" aria-pressed="false" hidden>수조 고정</button>
+              <button id="headerCollectButton" class="scene-tool collect-scene-tool" type="button" hidden>수집</button>
+              <div class="view-switch" role="tablist" aria-label="보기 방식">
+                <button type="button" class="view-button active" data-view="items" role="tab" aria-selected="true">품목별</button>
+                <button type="button" class="view-button" data-view="merchants" role="tab" aria-selected="false">상회별</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="emptyState" class="empty-state" hidden>표시할 가격이 없습니다. 수집 상태를 확인하거나 날짜를 바꿔보세요.</div>
+        <div id="offerTable" class="offer-table" role="region" aria-live="polite" aria-label="품목별 가격표" aria-busy="true">
+          <section class="market-selector aquarium-selector aquarium-loading-shell" aria-label="수조를 준비하는 중">
+            <div class="aquarium-scene aquarium-loading-scene">
+              <div class="scene-head"><span>오늘의 수조</span></div>
+              <div class="aquarium-loading-water" role="status">
+                <span class="loading-fish loading-fish-one" aria-hidden="true"></span>
+                <span class="loading-fish loading-fish-two" aria-hidden="true"></span>
+                <p>오늘의 수조를 준비하고 있습니다</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <footer>
+        개인 열람용 · 가격 없는 게시글은 저장하지 않음 · 정제 게시글 원문 7일 보관
+      </footer>
+      <section id="datePicker" class="date-picker" role="dialog" aria-label="수집 완료 날짜 선택" hidden>
+        <header class="date-picker-head">
+          <button id="datePickerPrevious" class="date-picker-nav" type="button" aria-label="이전 달">‹</button>
+          <div><span>수집 완료 기록</span><strong id="datePickerMonth">날짜 선택</strong></div>
+          <button id="datePickerNext" class="date-picker-nav" type="button" aria-label="다음 달">›</button>
+        </header>
+        <div class="date-picker-weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+        <div id="datePickerGrid" class="date-picker-grid" aria-label="날짜"></div>
+        <p id="datePickerHint" class="date-picker-hint">색이 있는 날짜만 수집이 완료되어 조회할 수 있습니다.</p>
+      </section>
+    </main>
+    <template id="itemGroupTemplate">
+      <section class="item-group" role="group">
+        <header class="item-group-head">
+          <div>
+            <p class="item-group-kicker">ITEM BOARD</p>
+            <h3 class="item-group-name"></h3>
+          </div>
+          <div class="item-group-summary">
+            <span class="item-group-count"></span>
+            <strong class="item-group-best"></strong>
+          </div>
+        </header>
+        <div class="item-group-table confirmed-section" role="table">
+          <p class="table-section-label">확정 kg 단가</p>
+          <div class="offer-header" role="row">
+            <span role="columnheader">크기</span>
+            <span role="columnheader">원/kg</span>
+            <span role="columnheader">등급</span>
+            <span role="columnheader">조건</span>
+            <span role="columnheader">원산지</span>
+            <span role="columnheader">상회</span>
+            <span role="columnheader">출처</span>
+            <span role="columnheader">게시글</span>
+          </div>
+          <div class="confirmed-offer-list"></div>
+        </div>
+        <div class="reference-section" hidden></div>
+      </section>
+    </template>
+    <template id="offerRowTemplate">
+      <article class="offer-row" role="row">
+        <div class="size-cell" data-label="크기"><span class="size"></span></div>
+        <div class="price-cell" data-label="원/kg"><strong class="price"></strong></div>
+        <div class="grade-cell" data-label="등급"><span class="grade-tag"></span></div>
+        <div class="condition-cell" data-label="조건"><span class="condition"></span></div>
+        <div class="origin-cell" data-label="원산지"><span class="origin"></span></div>
+        <div class="merchant-cell" data-label="상회"><strong class="merchant-name"></strong></div>
+        <div class="source-cell" data-label="출처"><a class="source-badge" target="_blank" rel="noreferrer"></a></div>
+        <time class="posted-time" data-label="게시글"></time>
+      </article>
+    </template>
+    <script type="module" src="app.js?v=20260730-v5"></script>
+  </body>
+</html>
