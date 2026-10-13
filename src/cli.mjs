@@ -4,7 +4,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { CHROME_PROFILE_DIR, CDP_PORT, COLLECTION_HOURS, DATA_DIR, ROOT, kstDateKey, kstHour, nowIso } from './config.mjs';
-import { collectAll } from './collector.mjs';
+import { collectAll, recentDates } from './collector.mjs';
 import { evaluateParserModels } from './parser-evaluator.mjs';
 import { archiveLegacyOffers, archiveOpenReviewsBefore, db, lastFinishedRun } from './db.mjs';
 import { exportStaticSite, publishCollectionResult, publishStaticSite } from './exporter.mjs';
@@ -82,7 +82,7 @@ async function installAgent() {
     'SASHIMI_DATA_DIR', 'SASHIMI_CDP_PORT', 'SASHIMI_COLLECTION_HOURS',
     'SASHIMI_CODEX_BIN', 'SASHIMI_CODEX_ENABLED', 'SASHIMI_DETERMINISTIC_FALLBACK',
     'SASHIMI_CODEX_TIMEOUT_MS', 'SASHIMI_PUBLISH_ON_SUCCESS', 'SASHIMI_PAGES_REPO_DIR',
-    'SASHIMI_PAGES_BRANCH', 'SASHIMI_PUBLISH_MESSAGE', 'SASHIMI_EXPORT_DAYS'
+    'SASHIMI_PAGES_BRANCH', 'SASHIMI_PUBLISH_MESSAGE', 'SASHIMI_EXPORT_DAYS', 'SASHIMI_CODEX_CONCURRENCY'
   ]) {
     if (process.env[name] !== undefined) launchEnvironment.set(name, process.env[name]);
   }
@@ -193,7 +193,11 @@ async function tick() {
 
 if (command === 'serve') serve({ port: Number(valueAfter('--port') ?? undefined) || undefined });
 else if (command === 'collect') {
-  const result = await collectAll(valueAfter('--reason') ?? 'manual', valueAfter('--date'));
+  // --days 7 collects the 7 dates ending at --date (default: today, KST).
+  const days = Number(valueAfter('--days') ?? 1);
+  if (!Number.isInteger(days) || days < 1 || days > 7) throw new Error('--days는 1~7 사이 정수여야 합니다 (원문 보관 기간 7일).');
+  const dates = days === 1 ? valueAfter('--date') : recentDates(valueAfter('--date') ?? kstDateKey(), days);
+  const result = await collectAll(valueAfter('--reason') ?? 'manual', dates);
   const publication = await publishCollectionResult(result);
   console.log(JSON.stringify({ ...result, publication }, null, 2));
   if (publication.status === 'failed') process.exitCode = 1;

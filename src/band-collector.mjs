@@ -148,7 +148,10 @@ export function disconnectBand(browser) {
   browser?._connection?.close();
 }
 
-export async function collectBand(source, connectedBrowser = null, targetDate = kstDateKey()) {
+// Reads the feed once for every requested date. Each returned notice carries
+// the targetDate it belongs to, so a week of dates costs one scroll per band.
+export async function collectBand(source, connectedBrowser = null, targetDates = kstDateKey()) {
+  const dates = [...new Set([targetDates].flat())].sort();
   let browser = connectedBrowser;
   if (!browser) {
     browser = await connectBand();
@@ -183,7 +186,7 @@ export async function collectBand(source, connectedBrowser = null, targetDate = 
     if (!responses) throw new Error(apiError ?? `${source.merchantName} 게시글 API 응답이 없습니다. BAND 로그인·가입 상태를 확인하세요.`);
 
     // Evening posts for the next day sit one calendar day before it.
-    const oldestRelevantDate = source.priceDateFromText ? previousDate(targetDate) : targetDate;
+    const oldestRelevantDate = source.priceDateFromText ? previousDate(dates[0]) : dates[0];
     const oldestPostDate = () => {
       // Pinned notices can be months old; only the regular feed marks progress.
       const dates = [...posts.values()].filter((post) => !post.is_major_notice)
@@ -214,8 +217,10 @@ export async function collectBand(source, connectedBrowser = null, targetDate = 
     const observedAt = new Date().toISOString();
     return [...posts.values()]
       .sort((a, b) => b.created_at - a.created_at)
-      .map((post) => noticeFromPost(source, post, targetDate, observedAt))
-      .filter(Boolean);
+      .flatMap((post) => dates.flatMap((targetDate) => {
+        const notice = noticeFromPost(source, post, targetDate, observedAt);
+        return notice ? [{ ...notice, targetDate }] : [];
+      }));
   } finally {
     await page.close().catch(() => {});
     if (!connectedBrowser) disconnectBand(browser);

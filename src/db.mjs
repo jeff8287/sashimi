@@ -117,8 +117,10 @@ export function db() {
   return database;
 }
 
-export function beginRun(reason) {
-  db().prepare(`
+export function beginRun(reason, { closeStaleRuns = true } = {}) {
+  // A multi-date collection opens one run per date; only the first one may
+  // close runs left behind by an interrupted process.
+  if (closeStaleRuns) db().prepare(`
     UPDATE collection_runs
     SET status = 'failed', finished_at = ?, error = '수집 프로세스가 완료 전에 중단되었습니다.'
     WHERE status = 'running'

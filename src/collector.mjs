@@ -92,25 +92,192 @@ export async function withImageText(notice, transcribe = transcribeImages) {
   return { ...notice, text: `${notice.text}\n\n[이미지 단가표 판독]\n${transcript}` };
 }
 
-async function collectSource(source, bandBrowser, targetDate) {
-  if (source.platform !== 'band') throw new Error(`지원하지 않는 수집 플랫폼입니다: ${source.platform}`);
-  const notices = await collectBand(source, bandBrowser, targetDate);
-  const transcribed = [];
-  for (const notice of notices) {
-    if (notice.imageUrls?.length) console.log(`[${source.merchantName}] 이미지 ${notice.imageUrls.length}장 판독 중…`);
-    transcribed.push(await withImageText(notice));
+function validTargetDate(date) {
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00+09:00`) : null;
+  if (!parsed || Number.isNaN(parsed.getTime()) || kstDateKey(parsed) !== date) {
+    throw new Error(`수집 날짜가 올바르지 않습니다: ${date} (YYYY-MM-DD 형식 필요)`);
   }
-  return transcribed;
+  return date;
 }
 
-export async function collectAll(reason = 'manual', requestedTargetDate = null) {
-  const targetDate = requestedTargetDate ?? kstDateKey();
-  const targetDateObject = /^\d{4}-\d{2}-\d{2}$/.test(targetDate)
-    ? new Date(`${targetDate}T00:00:00+09:00`)
-    : null;
-  if (!targetDateObject || Number.isNaN(targetDateObject.getTime()) || kstDateKey(targetDateObject) !== targetDate) {
-    throw new Error(`수집 날짜가 올바르지 않습니다: ${targetDate} (YYYY-MM-DD 형식 필요)`);
+// Dates ending at endDate, oldest first, e.g. the last 7 days for --days 7.
+export function recentDates(endDate = kstDateKey(), days = 1) {
+  const end = new Date(`${validTargetDate(endDate)}T00:00:00+09:00`).getTime();
+  return Array.from({ length: days }, (_, index) => kstDateKey(new Date(end - (days - 1 - index) * 86_400_000)));
+}
+
+// Runs async work over items with at most `limit` in flight. Codex calls are
+// capped separately in run(); this only keeps the queue order predictable.
+async function mapLimit(items, limit, worker) {
+  const results = new Array(items.length);
+  let next = 0;
+  const lanes = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await worker(items[index], index);
+    }
+  });
+  await Promise.all(lanes);
+  return results;
+}
+
+const RETRY_CONCURRENCY = Math.max(1, Number(process.env.SASHIMI_CODEX_CONCURRENCY ?? 4));
+
+// Parses one date's posts and completes its run. Called once per date; the
+// dates of a multi-day collection run concurrently.
+async function parseDate({ targetDate, run, summary, collectedSources, parsedCache }) {
+  const persistParsed = (source, notice, parsed) => {
+    const reportReview = (item) => console.warn(`[${targetDate} ${source.merchantName}] 참고·제외: ${item.reason} — ${String(item.evidenceLine ?? '').replace(/\s+/g, ' ').slice(0, 180)}`);
+    // A transport, timeout, or CLI failure is not a valid empty extraction.
+    // Keep the most recent good offers active so a transient parser outage
+    // cannot erase an entire date from the board.
+    if (parsed.parserFailed) {
+      for (const item of parsed.review) {
+        saveReview(notice.savedNotice.id, item.reason, item.evidenceLine, run.id, item);
+        summary.review += 1;
+        reportReview(item);
+      }
+      throw new Error(parsed.error ?? 'GPT 판독 실패');
+    }
+    // A post can have been stored multiple times while BAND's expansion
+    // layer was loading. Hide all previous extraction versions for this
+    // exact post before activating the new GPT result.
+    deactivateOffersForSourcePost(source.id, notice.sourcePostId);
+    for (const offer of parsed.offers) {
+      saveOffer(notice.savedNotice.id, offer);
+      summary.offers += 1;
+    }
+    if (notice.savedNotice.inserted) {
+      for (const item of parsed.review) {
+        saveReview(notice.savedNotice.id, item.reason, item.evidenceLine, run.id, item);
+        summary.review += 1;
+        reportReview(item);
+      }
+    }
+  };
+  const parseOneNotice = async (source, notice) => {
+    const cacheKey = [source.id, notice.sourcePostId, notice.text].join('\u0000');
+    let parsed = parsedCache.get(cacheKey);
+    if (!parsed) {
+      parsed = await parseNotice(source, notice);
+      parsedCache.set(cacheKey, parsed);
+    }
+    persistParsed(source, notice, parsed);
+  };
+
+  const batchEnabled = process.env.SASHIMI_CODEX_ENABLED !== '0'
+    && process.env.SASHIMI_DETERMINISTIC_FALLBACK !== '1';
+  const parseErrors = new Map();
+  const markParseError = (source, error) => {
+    const message = String(error.message ?? error);
+    if (!parseErrors.has(source.id)) parseErrors.set(source.id, message);
+    console.error(`[${targetDate} ${source.merchantName}] GPT 판독 실패: ${message}`);
+  };
+  const batchCandidates = [];
+
+  // Non-price posts do not need GPT. Price-like posts from every source are
+  // collected into one global batch, with a globally unique batchId so that
+  // identical BAND post IDs cannot collide across merchants.
+  for (const { source, notices } of collectedSources) {
+    for (const notice of notices) {
+      const cleanedText = redactAndClean(notice.text);
+      if (!batchEnabled || !PRICE_SIGNAL.test(cleanedText)) {
+        try {
+          await parseOneNotice(source, notice);
+        } catch (error) {
+          markParseError(source, error);
+        }
+        continue;
+      }
+      const mappedSource = notice.mappedSource ?? resolveMerchant(source, notice);
+      const duplicateFromSharedBand = mappedSource.merchantId === 'samyang'
+        && source.id === 'band-mideum'
+        && collectedSources.some(({ source: primarySource, notices: primaryNotices }) =>
+          primarySource.id === 'band-samyang' && primaryNotices.some((primaryNotice) => PRICE_SIGNAL.test(primaryNotice.cleanedText)));
+      if (duplicateFromSharedBand) {
+        console.log('[믿음수산] 삼양물산 작성 가격글은 전용 BAND 수집분과 중복되어 제외');
+        deactivateOffersForSourcePost(source.id, notice.sourcePostId);
+        continue;
+      }
+      batchCandidates.push({
+        batchId: `${source.id}:${notice.sourcePostId}`,
+        source,
+        notice,
+        mappedSource
+      });
+    }
   }
+
+  if (batchCandidates.length) {
+    console.log(`[${targetDate}] GPT 전체 배치 판독 중 (${batchCandidates.length}개 게시글)…`);
+    const batch = await parseWithCodexBatch({
+      posts: batchCandidates.map(({ batchId, source, notice, mappedSource }) => ({
+        batchId,
+        sourceId: source.id,
+        sourcePostId: notice.sourcePostId,
+        merchantId: mappedSource.merchantId,
+        merchantName: mappedSource.merchantName,
+        postedAt: notice.postedAt,
+        text: notice.text
+      }))
+    });
+    if (batch.used) {
+      for (const candidate of batchCandidates) {
+        try {
+          const parsed = batch.results.get(candidate.batchId);
+          if (!parsed) throw new Error(`GPT 배치 결과에서 게시글 ${candidate.notice.sourcePostId}를 찾지 못함`);
+          const cacheKey = [candidate.source.id, candidate.notice.sourcePostId, candidate.notice.text].join('\u0000');
+          parsedCache.set(cacheKey, parsed);
+          persistParsed(candidate.source, candidate.notice, parsed);
+        } catch (error) {
+          markParseError(candidate.source, error);
+        }
+      }
+      console.log(`[${targetDate}] GPT 전체 배치 판독 완료 (${batchCandidates.length}개 게시글)`);
+    } else {
+      // A malformed global batch should not discard the collection. Retry
+      // its price posts through the single-post path, several at a time. A
+      // timeout is not retried; retain the last good offers and mark the run.
+      console.error(`[${targetDate}] GPT 전체 배치 실패, 게시글별 재시도: ${batch.error ?? '알 수 없는 오류'}`);
+      if (batch.timedOut) {
+        const error = new Error(batch.error ?? 'GPT 전체 배치 제한 시간 초과');
+        for (const candidate of batchCandidates) markParseError(candidate.source, error);
+      } else {
+        await mapLimit(batchCandidates, RETRY_CONCURRENCY, async (candidate) => {
+          try {
+            await parseOneNotice(candidate.source, candidate.notice);
+          } catch (error) {
+            markParseError(candidate.source, error);
+          }
+        });
+      }
+    }
+  } else {
+    console.log(`[${targetDate}] GPT에 보낼 가격 게시글이 없습니다.`);
+  }
+
+  for (const { source, notices } of collectedSources) {
+    const parseError = parseErrors.get(source.id);
+    if (parseError) {
+      recordSourceCheck(run.id, { sourceId: source.id, status: 'failed', noticesFound: notices.length, error: `GPT 판독 실패: ${parseError}` });
+      summary.failed += 1;
+      summary.succeeded -= 1;
+    } else {
+      console.log(`[${targetDate} ${source.merchantName}] GPT 판독 완료`);
+    }
+  }
+  summary.finishedAt = nowIso();
+  const status = summary.failed === 0 ? 'ok' : summary.succeeded === 0 ? 'failed' : 'partial';
+  completeRun(run.id, status, summary);
+  return { status, ...summary };
+}
+
+// Collects one date (a string) or several dates (an array). Several dates share
+// one BAND scroll per source and parse concurrently; each date still gets its
+// own collection run, so the dashboard reads every date as before.
+export async function collectAll(reason = 'manual', requestedTargetDates = null) {
+  const targetDates = [...new Set([requestedTargetDates ?? kstDateKey()].flat().map(validTargetDate))].sort();
   await acquireCollectionLock(reason);
   let released = false;
   const releaseLock = async () => {
@@ -123,199 +290,92 @@ export async function collectAll(reason = 'manual', requestedTargetDate = null) 
   };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
-  let run;
-  let summary;
+  const dateRuns = [];
   let bandBrowser;
   const parsedCache = new Map();
 
   try {
-    run = beginRun(reason);
     const sources = await loadSources();
-    summary = { startedAt: run.startedAt, reason, targetDate, totalSources: sources.length, succeeded: 0, failed: 0, notices: 0, offers: 0, review: 0 };
+    for (const [index, targetDate] of targetDates.entries()) {
+      const run = beginRun(reason, { closeStaleRuns: index === 0 });
+      const summary = { startedAt: run.startedAt, reason, targetDate, totalSources: sources.length, succeeded: 0, failed: 0, notices: 0, offers: 0, review: 0 };
+      dateRuns.push({ targetDate, run, summary, collectedSources: [] });
+    }
+    const dateLabel = targetDates.length === 1 ? targetDates[0] : `${targetDates[0]}~${targetDates.at(-1)}`;
+    const recordFailure = (source, message) => {
+      for (const { run, summary } of dateRuns) {
+        recordSourceCheck(run.id, { sourceId: source.id, status: 'failed', error: message });
+        summary.failed += 1;
+      }
+      console.error(`[${source.merchantName}] 실패: ${message}`);
+    };
 
     // Phase 1: collect the raw text from every source before starting any GPT
     // work. This keeps one slow model call from making the next merchant look
     // stuck in the BAND phase, and ensures all source pages are checked first.
-    const collectedSources = [];
+    // Image transcription starts right away and runs while the next band loads.
+    const fetched = [];
     for (const source of sources) {
       try {
-        console.log(`[${source.merchantName}] BAND 게시글 확인 중…`);
+        if (source.platform !== 'band') throw new Error(`지원하지 않는 수집 플랫폼입니다: ${source.platform}`);
+        console.log(`[${source.merchantName}] BAND 게시글 확인 중 (${dateLabel})…`);
         if (!bandBrowser) bandBrowser = await connectBand();
-        const notices = await collectSource(source, bandBrowser, targetDate);
-        let newestPostedAt = null;
-        const savedNotices = notices.map((notice) => {
-          newestPostedAt = newestPostedAt && newestPostedAt > (notice.postedAt ?? '') ? newestPostedAt : notice.postedAt;
-          const cleanedText = redactAndClean(notice.text);
-          const mappedSource = resolveMerchant(source, notice);
-          const savedNotice = saveNotice(mappedSource, { ...notice, cleanedText });
-          if (savedNotice.inserted) summary.notices += 1;
-          return { ...notice, cleanedText, mappedSource, savedNotice };
-        });
-        collectedSources.push({ source, notices: savedNotices });
-        recordSourceCheck(run.id, { sourceId: source.id, status: 'ok', noticesFound: notices.length, newestPostedAt });
-        summary.succeeded += 1;
+        const notices = await collectBand(source, bandBrowser, targetDates);
+        const imagePosts = notices.filter((notice) => notice.imageUrls?.length);
+        if (imagePosts.length) console.log(`[${source.merchantName}] 이미지 게시글 ${imagePosts.length}개 판독 시작…`);
+        const transcribed = Promise.all(notices.map((notice) => withImageText(notice)));
+        // Attach a handler now; the rejection is read when phase 1 ends.
+        transcribed.catch(() => {});
+        fetched.push({ source, transcribed });
         console.log(`[${source.merchantName}] ${notices.length}개 게시글 확보`);
       } catch (error) {
-        const message = String(error.message ?? error);
-        recordSourceCheck(run.id, { sourceId: source.id, status: 'failed', error: message });
-        summary.failed += 1;
-        console.error(`[${source.merchantName}] 실패: ${message}`);
+        recordFailure(source, String(error.message ?? error));
       }
     }
 
-    const totalCollected = collectedSources.reduce((total, item) => total + item.notices.length, 0);
+    for (const { source, transcribed } of fetched) {
+      try {
+        const notices = await transcribed;
+        for (const dateRun of dateRuns) {
+          let newestPostedAt = null;
+          const savedNotices = notices.filter((notice) => notice.targetDate === dateRun.targetDate).map((notice) => {
+            newestPostedAt = newestPostedAt && newestPostedAt > (notice.postedAt ?? '') ? newestPostedAt : notice.postedAt;
+            const cleanedText = redactAndClean(notice.text);
+            const mappedSource = resolveMerchant(source, notice);
+            const savedNotice = saveNotice(mappedSource, { ...notice, cleanedText });
+            if (savedNotice.inserted) dateRun.summary.notices += 1;
+            return { ...notice, cleanedText, mappedSource, savedNotice };
+          });
+          dateRun.collectedSources.push({ source, notices: savedNotices });
+          recordSourceCheck(dateRun.run.id, { sourceId: source.id, status: 'ok', noticesFound: savedNotices.length, newestPostedAt });
+          dateRun.summary.succeeded += 1;
+        }
+      } catch (error) {
+        recordFailure(source, String(error.message ?? error));
+      }
+    }
+    disconnectBand(bandBrowser);
+    bandBrowser = null;
+
+    const totalCollected = dateRuns.reduce((total, dateRun) =>
+      total + dateRun.collectedSources.reduce((sum, item) => sum + item.notices.length, 0), 0);
     console.log(`BAND 원문 수집 완료 (${totalCollected}개 게시글). 이제 GPT 판독을 시작합니다…`);
 
     // Phase 2: parse the already-collected posts. Raw notices are persisted in
     // phase 1, so a model timeout cannot make a successful BAND collection
     // disappear from the local audit trail.
-    const persistParsed = (source, notice, parsed) => {
-      const reportReview = (item) => console.warn(`[${source.merchantName}] 참고·제외: ${item.reason} — ${String(item.evidenceLine ?? '').replace(/\s+/g, ' ').slice(0, 180)}`);
-      // A transport, timeout, or CLI failure is not a valid empty extraction.
-      // Keep the most recent good offers active so a transient parser outage
-      // cannot erase an entire date from the board.
-      if (parsed.parserFailed) {
-        for (const item of parsed.review) {
-          saveReview(notice.savedNotice.id, item.reason, item.evidenceLine, run.id, item);
-          summary.review += 1;
-          reportReview(item);
-        }
-        throw new Error(parsed.error ?? 'GPT 판독 실패');
-      }
-      // A post can have been stored multiple times while BAND's expansion
-      // layer was loading. Hide all previous extraction versions for this
-      // exact post before activating the new GPT result.
-      deactivateOffersForSourcePost(source.id, notice.sourcePostId);
-      for (const offer of parsed.offers) {
-        saveOffer(notice.savedNotice.id, offer);
-        summary.offers += 1;
-      }
-      if (notice.savedNotice.inserted) {
-        for (const item of parsed.review) {
-          saveReview(notice.savedNotice.id, item.reason, item.evidenceLine, run.id, item);
-          summary.review += 1;
-          reportReview(item);
-        }
-      }
-    };
-    const parseOneNotice = async (source, notice) => {
-      const cacheKey = [source.id, notice.sourcePostId, notice.text].join('\u0000');
-      let parsed = parsedCache.get(cacheKey);
-      if (!parsed) {
-        parsed = await parseNotice(source, notice);
-        parsedCache.set(cacheKey, parsed);
-      }
-      persistParsed(source, notice, parsed);
-    };
-
-    const batchEnabled = process.env.SASHIMI_CODEX_ENABLED !== '0'
-      && process.env.SASHIMI_DETERMINISTIC_FALLBACK !== '1';
-    const parseErrors = new Map();
-    const markParseError = (source, error) => {
-      const message = String(error.message ?? error);
-      if (!parseErrors.has(source.id)) parseErrors.set(source.id, message);
-      console.error(`[${source.merchantName}] GPT 판독 실패: ${message}`);
-    };
-    const batchCandidates = [];
-
-    // Non-price posts do not need GPT. Price-like posts from every source are
-    // collected into one global batch, with a globally unique batchId so that
-    // identical BAND post IDs cannot collide across merchants.
-    for (const { source, notices } of collectedSources) {
-      for (const notice of notices) {
-        const cleanedText = redactAndClean(notice.text);
-        if (!batchEnabled || !PRICE_SIGNAL.test(cleanedText)) {
-          try {
-            await parseOneNotice(source, notice);
-          } catch (error) {
-            markParseError(source, error);
-          }
-          continue;
-        }
-        const mappedSource = notice.mappedSource ?? resolveMerchant(source, notice);
-        const duplicateFromSharedBand = mappedSource.merchantId === 'samyang'
-          && source.id === 'band-mideum'
-          && collectedSources.some(({ source: primarySource, notices: primaryNotices }) =>
-            primarySource.id === 'band-samyang' && primaryNotices.some((primaryNotice) => PRICE_SIGNAL.test(primaryNotice.cleanedText)));
-        if (duplicateFromSharedBand) {
-          console.log('[믿음수산] 삼양물산 작성 가격글은 전용 BAND 수집분과 중복되어 제외');
-          deactivateOffersForSourcePost(source.id, notice.sourcePostId);
-          continue;
-        }
-        batchCandidates.push({
-          batchId: `${source.id}:${notice.sourcePostId}`,
-          source,
-          notice,
-          mappedSource
-        });
-      }
-    }
-
-    if (batchCandidates.length) {
-      console.log(`GPT 전체 배치 판독 중 (${batchCandidates.length}개 게시글)…`);
-      const batch = await parseWithCodexBatch({
-        posts: batchCandidates.map(({ batchId, source, notice, mappedSource }) => ({
-          batchId,
-          sourceId: source.id,
-          sourcePostId: notice.sourcePostId,
-          merchantId: mappedSource.merchantId,
-          merchantName: mappedSource.merchantName,
-          postedAt: notice.postedAt,
-          text: notice.text
-        }))
-      });
-      if (batch.used) {
-        for (const candidate of batchCandidates) {
-          try {
-            const parsed = batch.results.get(candidate.batchId);
-            if (!parsed) throw new Error(`GPT 배치 결과에서 게시글 ${candidate.notice.sourcePostId}를 찾지 못함`);
-            const cacheKey = [candidate.source.id, candidate.notice.sourcePostId, candidate.notice.text].join('\u0000');
-            parsedCache.set(cacheKey, parsed);
-            persistParsed(candidate.source, candidate.notice, parsed);
-          } catch (error) {
-            markParseError(candidate.source, error);
-          }
-        }
-        console.log(`GPT 전체 배치 판독 완료 (${batchCandidates.length}개 게시글)`);
-      } else {
-        // A malformed global batch should not discard the collection. Retry
-        // its price posts through the single-post path. A timeout is not
-        // retried six more times; retain the last good offers and mark the run.
-        console.error(`GPT 전체 배치 실패, 게시글별 재시도: ${batch.error ?? '알 수 없는 오류'}`);
-        if (batch.timedOut) {
-          const error = new Error(batch.error ?? 'GPT 전체 배치 제한 시간 초과');
-          for (const candidate of batchCandidates) markParseError(candidate.source, error);
-        } else {
-          for (const candidate of batchCandidates) {
-            try {
-              await parseOneNotice(candidate.source, candidate.notice);
-            } catch (error) {
-              markParseError(candidate.source, error);
-            }
-          }
-        }
-      }
-    } else {
-      console.log('GPT에 보낼 가격 게시글이 없습니다.');
-    }
-
-    for (const { source, notices } of collectedSources) {
-      const parseError = parseErrors.get(source.id);
-      if (parseError) {
-        recordSourceCheck(run.id, { sourceId: source.id, status: 'failed', noticesFound: notices.length, error: `GPT 판독 실패: ${parseError}` });
-        summary.failed += 1;
-        summary.succeeded -= 1;
-      } else {
-        console.log(`[${source.merchantName}] GPT 판독 완료`);
-      }
-    }
-    summary.finishedAt = nowIso();
-    summary.purgedRawNotices = purgeExpired();
-    const status = summary.failed === 0 ? 'ok' : summary.succeeded === 0 ? 'failed' : 'partial';
-    completeRun(run.id, status, summary);
-    return { status, ...summary };
+    const results = await Promise.all(dateRuns.map((dateRun) => parseDate({ ...dateRun, parsedCache }).catch((error) => {
+      completeRun(dateRun.run.id, 'failed', dateRun.summary, String(error.stack ?? error));
+      return { status: 'failed', ...dateRun.summary, error: String(error.message ?? error) };
+    })));
+    const purgedRawNotices = purgeExpired();
+    if (results.length === 1) return { ...results[0], purgedRawNotices };
+    const status = results.every((result) => result.status === 'ok') ? 'ok'
+      : results.every((result) => result.status === 'failed') ? 'failed' : 'partial';
+    // targetDate is the newest date, which publishing treats as the latest board.
+    return { status, targetDate: targetDates.at(-1), dates: results, purgedRawNotices };
   } catch (error) {
-    if (run) completeRun(run.id, 'failed', summary ?? { reason }, String(error.stack ?? error));
+    for (const { run, summary } of dateRuns) completeRun(run.id, 'failed', summary, String(error.stack ?? error));
     throw error;
   } finally {
     process.off('SIGINT', stop);

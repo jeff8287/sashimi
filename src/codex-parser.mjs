@@ -108,7 +108,38 @@ export const BATCH_PROMPT = `${PROMPT}
 
 The input is a JSON array of separate posts from multiple merchants. Return exactly one result object for every input post in a top-level 'posts' array. Copy each input batchId exactly into its result. Never move an offer or review item between posts or merchants, even when two posts mention the same species. Each evidenceLine must come from that result object's own post text. A post with no reliable price rows must still return its batchId with an empty offers array and any ambiguous rows in review.`;
 
-export function run(command, args, input, cwd, timeoutMs = Number(process.env.SASHIMI_CODEX_TIMEOUT_MS ?? 120_000)) {
+// Each `codex exec` spends most of its time waiting on the model, so several
+// can run at once. The cap keeps a multi-day collection from opening dozens of
+// sessions on one subscription at the same moment.
+const CODEX_CONCURRENCY = Math.max(1, Number(process.env.SASHIMI_CODEX_CONCURRENCY ?? 4));
+let activeRuns = 0;
+const waitingRuns = [];
+
+async function acquireRunSlot() {
+  if (activeRuns < CODEX_CONCURRENCY) {
+    activeRuns += 1;
+    return;
+  }
+  // The releasing run hands its slot over directly, so activeRuns stays put.
+  await new Promise((resolve) => waitingRuns.push(resolve));
+}
+
+function releaseRunSlot() {
+  const next = waitingRuns.shift();
+  if (next) next();
+  else activeRuns -= 1;
+}
+
+export async function run(command, args, input, cwd, timeoutMs = Number(process.env.SASHIMI_CODEX_TIMEOUT_MS ?? 120_000)) {
+  await acquireRunSlot();
+  try {
+    return await spawnCodex(command, args, input, cwd, timeoutMs);
+  } finally {
+    releaseRunSlot();
+  }
+}
+
+function spawnCodex(command, args, input, cwd, timeoutMs) {
   return new Promise((resolve, reject) => {
     // `codex exec` appends piped stdin to an explicit prompt.  A deliberately
     // empty pipe still makes it wait for an extra input turn, so an explicit
