@@ -105,8 +105,11 @@ export function noticeFromPost(source, post, targetDate, observedAt = new Date()
     ? new Date(post.created_at).toISOString()
     : new Date(`${targetDate}T00:00:00+09:00`).toISOString();
   const imagePattern = source.imageTextPattern ? new RegExp(source.imageTextPattern) : IMAGE_PRICE_POST;
+  // The feed lists a post's photos as an array. A post read at its own address
+  // lists them as an object keyed by photo number.
+  const photos = Object.values(post.attachment?.photo ?? {});
   const imageUrls = source.imageText && imagePattern.test(text)
-    ? [...new Set((post.attachment?.photo ?? []).map((photo) => photo.photo_url).filter(Boolean)
+    ? [...new Set(photos.map((photo) => photo.photo_url).filter(Boolean)
       .map(downloadableImageUrl))]
     : [];
   const sourcePostId = String(post.post_no);

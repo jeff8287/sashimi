@@ -53,6 +53,9 @@ test('서울수산 전날 밤 단가표는 제목 날짜로, 사진은 원본 ht
   assert.deepEqual(notice.imageUrls, ['https://coresos-phinf.pstatic.net/a/one.jpg', 'https://coresos-phinf.pstatic.net/a/two.jpg']);
   assert.equal(noticeFromPost(seoul, post, '2026-09-23'), null);
 
+  const readAtOwnAddress = { ...post, attachment: { video: {}, photo: { 82508822271: photo('one'), 82511021397: photo('two') } } };
+  assert.deepEqual(noticeFromPost(seoul, readAtOwnAddress, '2026-09-24').imageUrls, notice.imageUrls);
+
   const fillet = { ...post, post_no: 3210, content: '9/24 목요일 필렛예약 게시글입니다\n예약금은 단가표에 같이 표기되며' };
   assert.deepEqual(noticeFromPost(seoul, fillet, '2026-09-24').imageUrls, []);
 });
