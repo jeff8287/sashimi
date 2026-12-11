@@ -1,6 +1,6 @@
 # 운영 배포
 
-현재 수집기는 로그인된 BAND Chrome 프로필과 로컬 Codex CLI를 사용하므로, 첫 배포는 전용 Mac을 항상 켜진 collector/web 서버로 사용하는 것이 가장 간단합니다.
+현재 수집기는 Google Chrome과 로컬 Codex CLI를 사용하므로, 첫 배포는 전용 Mac을 항상 켜진 collector/web 서버로 사용하는 것이 가장 간단합니다. 공개 BAND는 로그인 없는 headless Chrome으로 읽고, 멤버 전용 BAND만 로그인된 전용 Chrome 프로필이 필요합니다.
 
 ## Mac + Cloudflare Tunnel
 
@@ -12,7 +12,7 @@
    npm run doctor
    ```
 
-2. 전용 Chrome을 열어 BAND에 로그인합니다. 이 프로필을 지우거나 일반 Chrome을 재사용하지 않습니다.
+2. 멤버 전용 BAND도 수집하려면 전용 Chrome을 열어 BAND에 로그인합니다. 이 프로필을 지우거나 일반 Chrome을 재사용하지 않습니다. 공개 BAND만 수집한다면 이 단계는 건너뜁니다.
 
    ```sh
    npm run chrome
@@ -53,7 +53,7 @@
 - `GET /api/dashboard?date=YYYY-MM-DD`: 공개 가격 데이터
 - `POST /api/collect`: 공개 모드에서는 항상 거부되며, 방문자가 수집을 시작할 수 없습니다.
 - DB와 BAND 프로필은 `SASHIMI_DATA_DIR` 아래에 있으므로 이 디렉터리를 백업합니다.
-- Mac이 꺼지거나 BAND 로그인이 만료되면 수집되지 않습니다. 대시보드의 마지막 갱신 시각을 확인하는 모니터링을 추가하는 것이 좋습니다.
+- Mac이 꺼지면 수집되지 않습니다. BAND 로그인이 만료되면 멤버 전용 BAND만 수집되지 않습니다. 대시보드의 마지막 갱신 시각을 확인하는 모니터링을 추가하는 것이 좋습니다.
 - 비공개 BAND 게시글을 공개 가격 서비스로 재배포하기 전에는 상회 운영자 동의와 BAND 이용약관·개인정보 관련 검토가 필요합니다. 원문을 공개하지 않아도 출처와 가격의 공개 범위는 확인해야 합니다.
 
 ## VPS/Docker 이전 시

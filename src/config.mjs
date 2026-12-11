@@ -10,6 +10,8 @@ export const DATA_DIR = process.env.SASHIMI_DATA_DIR
 export const DB_PATH = join(DATA_DIR, 'prices.sqlite');
 export const LOG_DIR = join(DATA_DIR, 'logs');
 export const CHROME_PROFILE_DIR = join(DATA_DIR, 'band-chrome-profile');
+export const CHROME_BIN = process.env.SASHIMI_CHROME_BIN
+  ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 export const CDP_PORT = Number(process.env.SASHIMI_CDP_PORT ?? 9223);
 export const CDP_ENDPOINT = `http://127.0.0.1:${CDP_PORT}`;
 export const TEMP_DIR = join(tmpdir(), 'sashimi-prices');

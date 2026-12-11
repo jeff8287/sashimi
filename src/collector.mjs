@@ -1,7 +1,7 @@
 import { DATA_DIR, kstDateKey, loadSources, nowIso } from './config.mjs';
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { collectBand, connectBand, disconnectBand } from './band-collector.mjs';
+import { collectBand, connectBand, disconnectBand, openLoggedOutBand } from './band-collector.mjs';
 import { parseDeterministicNotice, redactAndClean } from './normalize.mjs';
 import { parseWithCodex, parseWithCodexBatch } from './codex-parser.mjs';
 import { transcribeImages } from './image-ocr.mjs';
@@ -291,7 +291,16 @@ export async function collectAll(reason = 'manual', requestedTargetDates = null)
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
   const dateRuns = [];
-  let bandBrowser;
+  let loggedOutBrowser;
+  let dedicatedBrowser;
+  const closeBandBrowsers = async () => {
+    // The logged-out Chrome was launched for this run and ends with it. The
+    // dedicated Chrome is the operator's own window, so it is only detached.
+    await loggedOutBrowser?.close().catch(() => {});
+    loggedOutBrowser = null;
+    await disconnectBand(dedicatedBrowser);
+    dedicatedBrowser = null;
+  };
   const parsedCache = new Map();
 
   try {
@@ -319,7 +328,14 @@ export async function collectAll(reason = 'manual', requestedTargetDates = null)
       try {
         if (source.platform !== 'band') throw new Error(`지원하지 않는 수집 플랫폼입니다: ${source.platform}`);
         console.log(`[${source.merchantName}] BAND 게시글 확인 중 (${dateLabel})…`);
-        if (!bandBrowser) bandBrowser = await connectBand();
+        let bandBrowser;
+        if (source.public === true) {
+          loggedOutBrowser ??= await openLoggedOutBand();
+          bandBrowser = loggedOutBrowser;
+        } else {
+          dedicatedBrowser ??= await connectBand();
+          bandBrowser = dedicatedBrowser;
+        }
         const notices = await collectBand(source, bandBrowser, targetDates);
         const imagePosts = notices.filter((notice) => notice.imageUrls?.length);
         if (imagePosts.length) console.log(`[${source.merchantName}] 이미지 게시글 ${imagePosts.length}개 판독 시작…`);
@@ -354,8 +370,7 @@ export async function collectAll(reason = 'manual', requestedTargetDates = null)
         recordFailure(source, String(error.message ?? error));
       }
     }
-    disconnectBand(bandBrowser);
-    bandBrowser = null;
+    await closeBandBrowsers();
 
     const totalCollected = dateRuns.reduce((total, dateRun) =>
       total + dateRun.collectedSources.reduce((sum, item) => sum + item.notices.length, 0), 0);
@@ -380,7 +395,7 @@ export async function collectAll(reason = 'manual', requestedTargetDates = null)
   } finally {
     process.off('SIGINT', stop);
     process.off('SIGTERM', stop);
-    disconnectBand(bandBrowser);
+    await closeBandBrowsers();
     await releaseLock();
   }
 }

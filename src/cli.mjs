@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { CHROME_PROFILE_DIR, CDP_PORT, COLLECTION_HOURS, DATA_DIR, ROOT, kstDateKey, kstHour, nowIso } from './config.mjs';
+import { CHROME_BIN, CHROME_PROFILE_DIR, CDP_PORT, COLLECTION_HOURS, DATA_DIR, ROOT, kstDateKey, kstHour, nowIso } from './config.mjs';
 import { collectAll, recentDates } from './collector.mjs';
 import { evaluateParserModels } from './parser-evaluator.mjs';
 import { archiveLegacyOffers, archiveOpenReviewsBefore, db, lastFinishedRun } from './db.mjs';
@@ -33,12 +33,10 @@ function resolvedExecutable(name, fallback = name) {
 async function openChrome() {
   await mkdir(CHROME_PROFILE_DIR, { recursive: true, mode: 0o700 });
   await chmod(CHROME_PROFILE_DIR, 0o700);
-  const chrome = process.env.SASHIMI_CHROME_BIN
-    ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  await access(chrome, constants.X_OK).catch(() => {
-    throw new Error(`Google Chrome 실행 파일을 찾지 못했습니다: ${chrome}`);
+  await access(CHROME_BIN, constants.X_OK).catch(() => {
+    throw new Error(`Google Chrome 실행 파일을 찾지 못했습니다: ${CHROME_BIN}`);
   });
-  const child = spawn(chrome, [
+  const child = spawn(CHROME_BIN, [
     `--user-data-dir=${CHROME_PROFILE_DIR}`,
     `--remote-debugging-address=127.0.0.1`,
     `--remote-debugging-port=${CDP_PORT}`,
@@ -57,14 +55,18 @@ async function doctor() {
   const checks = [];
   checks.push({ name: '데이터베이스', ok: Boolean(db()) });
   checks.push({ name: 'Codex CLI', ok: spawnSync(process.env.SASHIMI_CODEX_BIN ?? 'codex', ['--version'], { encoding: 'utf8' }).status === 0 });
-  try {
-    const result = await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`);
-    checks.push({ name: '전용 Chrome CDP', ok: result.ok });
-  } catch {
-    checks.push({ name: '전용 Chrome CDP', ok: false, action: 'npm run chrome 실행' });
-  }
+  checks.push({ name: 'Google Chrome', ok: await access(CHROME_BIN, constants.X_OK).then(() => true, () => false) });
+  // Public BANDs are read logged out. Only member-only BANDs need the dedicated
+  // Chrome, so a closed window is reported without failing the check.
+  const dedicatedChromeOpen = await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`).then((result) => result.ok, () => false);
+  checks.push({
+    name: '전용 Chrome CDP (멤버 전용 BAND)',
+    ok: dedicatedChromeOpen,
+    required: false,
+    action: dedicatedChromeOpen ? '' : 'npm run chrome 실행 후 BAND 로그인'
+  });
   console.table(checks);
-  if (checks.some((check) => !check.ok)) process.exitCode = 1;
+  if (checks.some((check) => !check.ok && check.required !== false)) process.exitCode = 1;
 }
 
 async function installAgent() {
@@ -79,7 +81,7 @@ async function installAgent() {
     ['SASHIMI_GIT_BIN', process.env.SASHIMI_GIT_BIN ?? resolvedExecutable('git')]
   ]);
   for (const name of [
-    'SASHIMI_DATA_DIR', 'SASHIMI_CDP_PORT', 'SASHIMI_COLLECTION_HOURS',
+    'SASHIMI_DATA_DIR', 'SASHIMI_CDP_PORT', 'SASHIMI_CHROME_BIN', 'SASHIMI_COLLECTION_HOURS',
     'SASHIMI_CODEX_BIN', 'SASHIMI_CODEX_ENABLED', 'SASHIMI_DETERMINISTIC_FALLBACK',
     'SASHIMI_CODEX_TIMEOUT_MS', 'SASHIMI_PUBLISH_ON_SUCCESS', 'SASHIMI_PAGES_REPO_DIR',
     'SASHIMI_PAGES_BRANCH', 'SASHIMI_PUBLISH_MESSAGE', 'SASHIMI_EXPORT_DAYS', 'SASHIMI_CODEX_CONCURRENCY'

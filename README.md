@@ -14,10 +14,16 @@ npm start
 
 ## 한 번만 할 설정
 
-1. `npm run chrome`으로 전용 Chrome 프로필을 엽니다.
-2. BAND에 로그인하고 `config/sources.json`에 등록된 밴드에 가입합니다.
+공개 BAND 4곳(참조은수산, 윤호수산, 성전물산, 줄포상회)은 설정 없이 수집됩니다. 수집할 때마다 프로필이 없는 headless Chrome을 잠깐 띄워 로그인하지 않은 방문자에게 보이는 게시글을 읽습니다. Google Chrome만 설치돼 있으면 되고, 다른 위치의 Chrome은 `SASHIMI_CHROME_BIN`으로 지정합니다.
 
-수집기는 전용 Chrome에서 밴드 페이지를 열고 스크롤하되, 화면 글자 대신 BAND 웹이 받아오는 게시글 API 응답(`get_posts`, `get_posts_and_announcements`)을 읽습니다. 그래서 `...더보기`를 펼치지 않아도 본문 전체, 정확한 작성 시각, 원본 사진 주소를 얻습니다. BAND는 선택한 목표 날짜의 게시글을 최신순으로 탐색하며, 날짜가 더 오래된 글을 만나면 해당 BAND 탐색을 멈춥니다. 기본 목표 날짜는 한국 시간 기준 오늘이며, CLI에서는 `npm run collect -- --date 2026-07-26`처럼 지정할 수 있습니다. 최근 며칠을 한꺼번에 채우려면 `npm run collect -- --days 7`(끝 날짜는 `--date`, 기본 오늘)을 씁니다. 이때 BAND마다 피드를 한 번만 스크롤해 모든 날짜의 글을 모으고, 날짜별 GPT 판독은 동시에 진행합니다. 실행 기록은 날짜마다 따로 남습니다. 게시글 전체를 읽은 뒤 가격 줄만 정제하므로 게시글이 공지로 표시되지 않아도 수집됩니다. 현재 수집하는 밴드는 참조은수산, 윤호수산, 성전물산, 서울수산, 줄포상회, OK삼양물산 6개이며, 여수상회·도시어부·믿음수산은 `config/sources.json`에서 `enabled: false`로 꺼 두었습니다.
+서울수산과 OK삼양물산처럼 `"public": true` 표시가 없는 멤버 전용 BAND까지 수집하려면 전용 Chrome이 필요합니다.
+
+1. `npm run chrome`으로 전용 Chrome 프로필을 엽니다.
+2. BAND에 로그인하고 해당 밴드에 가입합니다.
+
+전용 Chrome이 꺼져 있거나 로그인이 만료되면 멤버 전용 BAND만 실패로 기록되고, 공개 BAND의 수집과 발행은 그대로 진행됩니다.
+
+수집기는 밴드 페이지를 열고 스크롤하되, 화면 글자 대신 BAND 웹이 받아오는 게시글 API 응답(`get_posts`, `get_posts_and_announcements`)을 읽습니다. 그래서 `...더보기`를 펼치지 않아도 본문 전체, 정확한 작성 시각, 원본 사진 주소를 얻습니다. BAND는 선택한 목표 날짜의 게시글을 최신순으로 탐색하며, 날짜가 더 오래된 글을 만나면 해당 BAND 탐색을 멈춥니다. 기본 목표 날짜는 한국 시간 기준 오늘이며, CLI에서는 `npm run collect -- --date 2026-07-26`처럼 지정할 수 있습니다. 최근 며칠을 한꺼번에 채우려면 `npm run collect -- --days 7`(끝 날짜는 `--date`, 기본 오늘)을 씁니다. 이때 BAND마다 피드를 한 번만 스크롤해 모든 날짜의 글을 모으고, 날짜별 GPT 판독은 동시에 진행합니다. 실행 기록은 날짜마다 따로 남습니다. 게시글 전체를 읽은 뒤 가격 줄만 정제하므로 게시글이 공지로 표시되지 않아도 수집됩니다. 현재 수집하는 밴드는 참조은수산, 윤호수산, 성전물산, 서울수산, 줄포상회, OK삼양물산 6개이며, 여수상회·도시어부·믿음수산은 `config/sources.json`에서 `enabled: false`로 꺼 두었습니다.
 
 서울수산(`band-seoul`)은 단가표를 이미지로, 그것도 전날 밤에 올립니다. 그래서 이 소스에는 두 가지 옵션을 켭니다.
 
@@ -54,7 +60,7 @@ npm run evaluate-parser -- --date 2026-07-27
 
 ## 공개 배포
 
-현재 구조는 로그인된 전용 Chrome이 있는 Mac에서 수집하고, 읽기 전용 웹만 공개하는 형태가 적합합니다. `SASHIMI_PUBLIC_READ_ONLY=1`을 켜면 방문자는 가격 조회만 할 수 있고 `/api/collect`를 호출할 수 없습니다. 공개 모드에서는 원문 게시글도 API에서 제외됩니다. Cloudflare Named Tunnel로 `http://127.0.0.1:4317`을 도메인에 연결하려면 [deploy/README.md](deploy/README.md)를 참고하세요.
+현재 구조는 Chrome과 Codex CLI가 있는 Mac에서 수집하고, 읽기 전용 웹만 공개하는 형태가 적합합니다. `SASHIMI_PUBLIC_READ_ONLY=1`을 켜면 방문자는 가격 조회만 할 수 있고 `/api/collect`를 호출할 수 없습니다. 공개 모드에서는 원문 게시글도 API에서 제외됩니다. Cloudflare Named Tunnel로 `http://127.0.0.1:4317`을 도메인에 연결하려면 [deploy/README.md](deploy/README.md)를 참고하세요.
 
 운영 환경 변수 예시는 [.env.example](.env.example)에 있습니다. BAND 로그인 프로필과 SQLite 파일을 VPS로 옮길 때는 영구 볼륨이 필요하며, Codex CLI 인증도 서버용으로 별도 구성해야 합니다.
 

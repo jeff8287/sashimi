@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
-import { CDP_ENDPOINT, kstDateKey } from './config.mjs';
+import { CDP_ENDPOINT, CHROME_BIN, kstDateKey } from './config.mjs';
 
 const KOREAN_DATE = /(20\d{2})년\s*(\d{1,2})월\s*(\d{1,2})일\s*(오전|오후)\s*(\d{1,2}):(\d{2})/;
 const MAX_DATE_SCAN_ROUNDS = Number(process.env.SASHIMI_BAND_MAX_DATE_SCAN_ROUNDS ?? 60);
@@ -134,6 +134,16 @@ async function gotoBand(page, url, label) {
   }
 }
 
+// A public BAND shows its posts to visitors who are not logged in. It is read
+// with a temporary headless Chrome that has no profile and no BAND session, so
+// collecting it needs neither the dedicated Chrome window nor a BAND login.
+export async function openLoggedOutBand() {
+  const browser = await withDeadline(chromium.launch({ executablePath: CHROME_BIN, headless: true }), '로그인 없는 Chrome 실행', 20_000);
+  await browser.newContext({ locale: 'ko-KR' });
+  return browser;
+}
+
+// Member-only BANDs are read through the dedicated Chrome, which stays logged in.
 export async function connectBand() {
   try {
     return await withDeadline(chromium.connectOverCDP(CDP_ENDPOINT, { timeout: 7_000 }), '전용 Chrome CDP 연결', 10_000);
@@ -142,10 +152,11 @@ export async function connectBand() {
   }
 }
 
-export function disconnectBand(browser) {
-  // `browser.close()` on a CDP-attached browser can close the user's dedicated
-  // Chrome window. Closing the client transport detaches Playwright only.
-  browser?._connection?.close();
+export async function disconnectBand(browser) {
+  // Closing a CDP-attached browser only detaches Playwright: the dedicated
+  // Chrome window and its tabs stay open. Playwright stays usable, so the
+  // dashboard can run another collection in the same server process.
+  await browser?.close().catch(() => {});
 }
 
 // Reads the feed once for every requested date. Each returned notice carries
@@ -183,7 +194,12 @@ export async function collectBand(source, connectedBrowser = null, targetDates =
     const firstPageDeadline = Date.now() + FIRST_PAGE_TIMEOUT_MS;
     while (!responses && Date.now() < firstPageDeadline) await page.waitForTimeout(250);
     await Promise.allSettled([...pending]);
-    if (!responses) throw new Error(apiError ?? `${source.merchantName} 게시글 API 응답이 없습니다. BAND 로그인·가입 상태를 확인하세요.`);
+    if (!responses) {
+      const hint = source.public === true
+        ? '로그인 없이도 게시글이 보이는 공개 BAND인지 확인하세요.'
+        : 'BAND 로그인·가입 상태를 확인하세요.';
+      throw new Error(apiError ?? `${source.merchantName} 게시글 API 응답이 없습니다. ${hint}`);
+    }
 
     // Evening posts for the next day sit one calendar day before it.
     const oldestRelevantDate = source.priceDateFromText ? previousDate(dates[0]) : dates[0];
@@ -223,6 +239,6 @@ export async function collectBand(source, connectedBrowser = null, targetDates =
       }));
   } finally {
     await page.close().catch(() => {});
-    if (!connectedBrowser) disconnectBand(browser);
+    if (!connectedBrowser) await disconnectBand(browser);
   }
 }
