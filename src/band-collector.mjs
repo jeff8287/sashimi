@@ -13,6 +13,12 @@ const FIRST_PAGE_TIMEOUT_MS = Number(process.env.SASHIMI_BAND_FIRST_PAGE_TIMEOUT
 // gives the complete body, exact timestamp and original photos of each post,
 // with no "...더보기" expansion or rendered-date parsing.
 const FEED_API = /\/v[\d.]+\/get_posts(?:_and_announcements)?\?/;
+// A post's own page loads the post through this batched request.
+const POST_PAGE_API = /\/v[\d.]+\/batch\?/;
+const POST_PAGE_TIMEOUT_MS = 15_000;
+// Deleted posts leave gaps in the post numbers. This many gaps in a row end
+// the walk through older posts.
+const MAX_MISSING_POST_NUMBERS = 15;
 
 const IMAGE_PRICE_POST = /단가|시세|판매가|가격/;
 
@@ -70,6 +76,13 @@ export function postsFromFeedResponse(body) {
   return items
     .map((item) => (item?.post && typeof item.post === 'object' ? item.post : item))
     .filter((post) => post && post.post_no !== undefined && Number.isFinite(post.created_at));
+}
+
+export function postFromPostPageResponse(body) {
+  const results = body?.result_data?.batch_result;
+  if (!Array.isArray(results)) return null;
+  return results.map((result) => result?.result_data?.post)
+    .find((post) => post && post.post_no !== undefined && Number.isFinite(post.created_at)) ?? null;
 }
 
 // The API reports photos on coresos.phinf.naver.net, which does not answer
@@ -159,6 +172,44 @@ export async function disconnectBand(browser) {
   await browser?.close().catch(() => {});
 }
 
+async function readPostPage(page, source, postNo) {
+  const postUrl = new URL(`post/${postNo}`, source.url.replace(/\/?post\/?$/, '/')).href;
+  const loaded = page.waitForResponse((response) => POST_PAGE_API.test(response.url()), { timeout: POST_PAGE_TIMEOUT_MS }).catch(() => null);
+  await gotoBand(page, postUrl, `${source.merchantName} 게시글 ${postNo} 이동`);
+  const response = await loaded;
+  // A deleted post redirects to the login page, which leaves no readable body.
+  const body = await response?.json().catch(() => null);
+  return postFromPostPageResponse(body);
+}
+
+// A logged-out visitor receives only the newest page of a BAND's feed (20
+// posts), yet every post of a public BAND still opens at its own address. When
+// the feed ends inside the requested dates, older posts are read there one at
+// a time, walking post numbers downward until a post predates those dates.
+async function readOlderPostPages(page, source, posts, oldestRelevantDate) {
+  const feedPosts = [...posts.values()].filter((post) => !post.is_major_notice);
+  if (!feedPosts.length) return;
+  let postNo = Math.min(...feedPosts.map((post) => Number(post.post_no))) - 1;
+  let oldestDate = kstDateKey(new Date(Math.min(...feedPosts.map((post) => post.created_at))));
+  let missingInARow = 0;
+  let readCount = 0;
+  while (oldestDate >= oldestRelevantDate && postNo > 0
+    && missingInARow < MAX_MISSING_POST_NUMBERS && posts.size < MAX_TARGET_ARTICLES) {
+    const post = await readPostPage(page, source, postNo);
+    if (post) {
+      posts.set(String(post.post_no), post);
+      oldestDate = kstDateKey(new Date(post.created_at));
+      missingInARow = 0;
+      readCount += 1;
+    } else {
+      missingInARow += 1;
+    }
+    postNo -= 1;
+    await page.waitForTimeout(SCROLL_WAIT_MS);
+  }
+  if (readCount) console.log(`[${source.merchantName}] 피드 밖의 이전 게시글 ${readCount}개를 게시글 주소로 읽음 (${oldestDate}까지)`);
+}
+
 // Reads the feed once for every requested date. Each returned notice carries
 // the targetDate it belongs to, so a week of dates costs one scroll per band.
 export async function collectBand(source, connectedBrowser = null, targetDates = kstDateKey()) {
@@ -229,6 +280,7 @@ export async function collectBand(source, connectedBrowser = null, targetDates =
       stalledRounds = responses === before ? stalledRounds + 1 : 0;
     }
     if (apiError) throw new Error(apiError);
+    if (source.public === true) await readOlderPostPages(page, source, posts, oldestRelevantDate);
 
     const observedAt = new Date().toISOString();
     return [...posts.values()]

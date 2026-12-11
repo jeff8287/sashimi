@@ -43,7 +43,7 @@
     "imageText": true,
     "imageTextPattern": "\\d{1,2}/\\d{1,2}[^\\n]*단가표",
     "priceDateFromText": true,
-    "enabled": true
+    "enabled": false
   },
   {
     "id": "band-julpo",
@@ -66,7 +66,7 @@
     "authorHints": [
       "삼양물산"
     ],
-    "enabled": true
+    "enabled": false
   },
   {
     "id": "band-yeosu",

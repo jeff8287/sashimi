@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeBandContent, noticeFromPost, postsFromFeedResponse } from '../src/band-collector.mjs';
+import { decodeBandContent, noticeFromPost, postFromPostPageResponse, postsFromFeedResponse } from '../src/band-collector.mjs';
 
 const kst = (value) => new Date(`${value}+09:00`).getTime();
 const band = { id: 'band-test', url: 'https://www.band.us/band/1/post' };
@@ -19,6 +19,14 @@ test('두 피드 API 응답 형식에서 게시글을 꺼낸다', () => {
   assert.deepEqual(postsFromFeedResponse({ result_data: { items: [{ type: 'post', post }] } }), [post]);
   assert.deepEqual(postsFromFeedResponse({ result_data: { items: [post] } }), [post]);
   assert.deepEqual(postsFromFeedResponse({ result_data: {} }), []);
+});
+
+test('게시글 주소의 묶음 응답에서 게시글을 꺼내고, 삭제된 글은 없는 것으로 본다', () => {
+  const post = { post_no: 9050, created_at: kst('2026-12-10T07:53:30'), content: 'x' };
+  const body = { result_data: { batch_result: [{ result_data: { post } }, { result_data: { emotions: [] } }] } };
+  assert.deepEqual(postFromPostPageResponse(body), post);
+  assert.equal(postFromPostPageResponse(null), null);
+  assert.equal(postFromPostPageResponse({ result_data: { batch_result: [{ result_data: {} }] } }), null);
 });
 
 test('목표 날짜의 글만 원문 전체로 수집한다', () => {

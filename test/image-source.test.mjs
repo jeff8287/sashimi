@@ -33,9 +33,9 @@ test('image transcripts are appended to the post text in image order', async () 
   assert.equal(await withImageText(plain, async () => { throw new Error('must not run'); }), plain);
 });
 
-test('the six requested merchants are enabled and only the four open BANDs are published', async () => {
+test('only the four open BANDs are collected and published', async () => {
   const sources = await loadSources();
-  assert.deepEqual(sources.map((source) => source.merchantName), ['참조은수산', '윤호수산', '성전물산', '서울수산', '줄포상회', 'OK삼양물산']);
+  assert.deepEqual(sources.map((source) => source.merchantName), ['참조은수산', '윤호수산', '성전물산', '줄포상회']);
   assert.deepEqual([...publicSourceIds()], ['band-chamjoeun', 'band-yunho', 'band-seongjeon', 'band-julpo']);
   assert.equal(Object.keys(sourceDirectory({ publicOnly: false })).length, 9);
 });
