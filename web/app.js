@@ -7,29 +7,9 @@ const state = {
   selectedItem: null,
   selectedMerchant: null
 };
-const sourceNames = {
-  'band-chamjoeun': '참조은수산',
-  'band-yeosu': '여수상회',
-  'band-cityfisher': '도시어부',
-  'band-mideum': '믿음수산',
-  'band-seongjeon': '성전물산',
-  'band-samyang': 'OK삼양물산',
-  'band-yunho': '윤호수산',
-  'band-seoul': '서울수산',
-  'band-julpo': '줄포상회'
-};
-const sourceUrls = {
-  'band-chamjoeun': 'https://www.band.us/page/96034341/post',
-  'band-yeosu': 'https://www.band.us/band/00000003/post',
-  'band-cityfisher': 'https://www.band.us/band/00000004/post',
-  'band-mideum': 'https://www.band.us/band/00000005/post',
-  'band-seongjeon': 'https://www.band.us/band/90317615/post',
-  'band-samyang': 'https://www.band.us/band/00000002/post',
-  'band-yunho': 'https://www.band.us/band/96356833/post',
-  'band-seoul': 'https://www.band.us/band/00000001/post',
-  'band-julpo': 'https://www.band.us/band/89710000/post'
-};
 const STALL_SPRITE_URL = 'assets/sprites/stall-sprites.png';
+// Storefront signs are rendered by scripts/render-stall-signs.py, one per source id.
+const STALL_SIGN_VERSION = '20260730-v4';
 const SPECIES_SPRITES = {
   '감성돔': ['a', 0], '광어': ['a', 1], '농어': ['illustration', 0], '능성어': ['a', 3],
   '대왕자바리': ['asset', 'giant-grouper.png'], '도다리': ['a', 5], '도미': ['a', 6], '돌도다리': ['a', 7],
@@ -50,13 +30,6 @@ const SPECIES_SPRITES = {
 };
 // The sheet sprites face right; these hand-checked independent assets face left.
 const LEFT_FACING_SPECIES = new Set(['숭어', '무점매가리', '대왕자바리', '놀래미', '점성어', '동갈돗돔', '참복']);
-const MERCHANT_STALL_IMAGES = {
-  'band-chamjoeun': 'assets/stalls/band-chamjoeun-sign-20260730-v4.png', 'band-yeosu': 'assets/stalls/band-yeosu-sign-20260730-v4.png',
-  'band-cityfisher': 'assets/stalls/band-cityfisher-sign-20260730-v4.png', 'band-mideum': 'assets/stalls/band-mideum-sign-20260730-v4.png',
-  'band-seongjeon': 'assets/stalls/band-seongjeon-sign-20260730-v4.png', 'band-samyang': 'assets/stalls/band-samyang-sign-20260730-v4.png',
-  'band-yunho': 'assets/stalls/band-yunho-sign-20260730-v4.png',
-  'band-seoul': 'assets/stalls/band-seoul-sign-20260730-v4.png', 'band-julpo': 'assets/stalls/band-julpo-sign-20260730-v4.png'
-};
 const CATEGORY_ORDER = { '활어': 0, '갑각류': 1, '어패류': 2 };
 const BOTTOM_DWELLERS = new Set(['광어', '도다리', '돌도다리', '전복', '가리비', '참가리비', '백합', '굴', '소라', '꽃게', '해삼']);
 let stopAquariumMotion = () => {};
@@ -202,7 +175,9 @@ function itemCategory(name) {
 function sourceInfo(sources) {
   const ids = String(sources ?? '').split(',').filter(Boolean).map((source) => source.split(':').slice(1).join(':')).filter(Boolean);
   const id = ids[0];
-  return { id, label: id ? (sourceNames[id] ?? id) : '확인 중', url: sourceUrls[id] ?? null };
+  // The runtime lists the sources this deployment may name (see sourceDirectory in src/config.mjs).
+  const source = state.runtime.sources?.[id];
+  return { id, label: id ? (source?.name ?? id) : '확인 중', url: source?.url ?? null };
 }
 
 function sourcePostUrl(offer) {
@@ -437,7 +412,7 @@ function detailItemSprite(name) {
 
 function merchantStallSprite(className, merchant) {
   const sourceId = sourceInfo(merchant.first.sources).id;
-  const url = MERCHANT_STALL_IMAGES[sourceId] ?? MERCHANT_STALL_IMAGES['band-mideum'];
+  const url = `assets/stalls/${sourceId}-sign-${STALL_SIGN_VERSION}.png`;
   return createSprite(className, { individual: true, url, label: `${merchant.name} 좌판` });
 }
 
@@ -1127,8 +1102,10 @@ async function requestCollection(button) {
     await load();
     if (result.publication?.status === 'failed') {
       window.alert(`수집은 완료됐지만 공개 페이지 발행에 실패했습니다. ${result.publication.error}`);
+    } else if (result.publication?.reason === 'collection_not_complete') {
+      window.alert('공개 소스 수집이 완료되지 않아 공개 페이지에는 발행하지 않았습니다. 소스 상태를 확인한 뒤 다시 수집하세요.');
     } else if (result.status !== 'ok') {
-      window.alert('일부 소스 수집이 실패해 공개 페이지에는 발행하지 않았습니다. 소스 상태를 확인한 뒤 다시 수집하세요.');
+      window.alert('일부 소스 수집이 실패했습니다. 소스 상태를 확인한 뒤 다시 수집하세요.');
     }
   }
   catch (error) { window.alert(`수집을 시작하지 못했습니다. ${error.message}`); }

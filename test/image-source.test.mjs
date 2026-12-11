@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { priceDateFromText } from '../src/band-collector.mjs';
 import { withImageText } from '../src/collector.mjs';
 import { transcriptText } from '../src/image-ocr.mjs';
-import { loadSources, privateSourceIds } from '../src/config.mjs';
+import { loadSources, publicSourceIds, sourceDirectory } from '../src/config.mjs';
 
 const header = '2026년 9월 23일 오후 11:15 게시글\n리더\n관리자 관리하는 사람\n14시간 전\n\n';
 
@@ -33,10 +33,11 @@ test('image transcripts are appended to the post text in image order', async () 
   assert.equal(await withImageText(plain, async () => { throw new Error('must not run'); }), plain);
 });
 
-test('the six requested merchants are enabled and 서울수산 stays local', async () => {
+test('the six requested merchants are enabled and only the four open BANDs are published', async () => {
   const sources = await loadSources();
   assert.deepEqual(sources.map((source) => source.merchantName), ['참조은수산', '윤호수산', '성전물산', '서울수산', '줄포상회', 'OK삼양물산']);
-  assert.deepEqual([...privateSourceIds()], ['band-seoul']);
+  assert.deepEqual([...publicSourceIds()], ['band-chamjoeun', 'band-yunho', 'band-seongjeon', 'band-julpo']);
+  assert.equal(Object.keys(sourceDirectory({ publicOnly: false })).length, 9);
 });
 
 test('중국산 rows are not mistaken for 국산', async () => {

@@ -2,7 +2,7 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat, unlink, writeFile } fr
 import { spawn } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { ROOT, RETENTION_DAYS, kstDateKey } from './config.mjs';
+import { ROOT, RETENTION_DAYS, kstDateKey, loadSources, sourceDirectory } from './config.mjs';
 import { dashboardData } from './db.mjs';
 
 const WEB_FILES = ['index.html', 'app.js', 'style.css'];
@@ -43,6 +43,13 @@ async function copyWeb(outputDir) {
   await rm(join(outputDir, 'assets'), { recursive: true, force: true });
   for (const file of WEB_FILES) await cp(join(ROOT, 'web', file), join(outputDir, file), { force: true });
   await cp(join(ROOT, 'web', 'assets'), join(outputDir, 'assets'), { recursive: true, force: true });
+  // A storefront sign shows its merchant's name, so only public sources keep theirs.
+  const publicIds = Object.keys(sourceDirectory({ publicOnly: true }));
+  const stallDir = join(outputDir, 'assets', 'stalls');
+  for (const name of await readdir(stallDir)) {
+    const belongsToPublicSource = publicIds.some((id) => name.startsWith(`${id}-sign-`));
+    if (!belongsToPublicSource) await unlink(join(stallDir, name));
+  }
   await writeFile(join(outputDir, '.nojekyll'), '');
 }
 
@@ -91,6 +98,7 @@ export async function exportStaticSite({ outputDir = process.env.SASHIMI_EXPORT_
     static: true,
     readOnly: true,
     exposeRawNotices: false,
+    sources: sourceDirectory({ publicOnly: true }),
     latestDate,
     dates,
     availableDates,
@@ -116,7 +124,7 @@ function gitBinary() {
   return process.env.SASHIMI_GIT_BIN ?? 'git';
 }
 
-export async function publishStaticSite({ pagesRepoDir = process.env.SASHIMI_PAGES_REPO_DIR ?? resolve(ROOT, '..', 'sashimi-price'), targetDate = kstDateKey(), branch = process.env.SASHIMI_PAGES_BRANCH ?? 'main', message = process.env.SASHIMI_PUBLISH_MESSAGE ?? 'Publish latest seafood prices' } = {}) {
+export async function publishStaticSite({ pagesRepoDir = process.env.SASHIMI_PAGES_REPO_DIR, targetDate = kstDateKey(), branch = process.env.SASHIMI_PAGES_BRANCH ?? 'main', message = process.env.SASHIMI_PUBLISH_MESSAGE ?? 'Publish latest seafood prices' } = {}) {
   if (!pagesRepoDir) throw new Error('GitHub Pages 저장소 경로가 없습니다. SASHIMI_PAGES_REPO_DIR를 설정하세요.');
   const destination = resolve(pagesRepoDir);
   if (!(await stat(destination).catch(() => null)) || !(await stat(join(destination, '.git')).catch(() => null))) {
@@ -148,22 +156,32 @@ export async function publishStaticSite({ pagesRepoDir = process.env.SASHIMI_PAG
   }
 }
 
+// The published board shows public sources only, so a date is ready once every
+// enabled public source was read and parsed in its latest run. A private source
+// that failed, for example after its BAND login expired, does not hold it back.
+export async function publicSourcesCollected(date) {
+  const board = dashboardData(date, { publicOnly: true });
+  if (!['ok', 'partial'].includes(board.latestRun?.status)) return false;
+  const publicSources = (await loadSources()).filter((source) => source.public === true);
+  return publicSources.every((source) => {
+    const checks = board.sourceChecks.filter((check) => check.source_id === source.id);
+    return checks.length > 0 && checks.every((check) => check.status === 'ok');
+  });
+}
+
 export async function publishCollectionResult(result) {
-  if (result?.status !== 'ok') {
+  if (!(await publicSourcesCollected(result.targetDate))) {
     return { status: 'skipped', reason: 'collection_not_complete' };
   }
   const targetDashboard = dashboardData(result.targetDate, { publicOnly: true });
   if (targetDashboard.offers.length === 0) {
     return { status: 'skipped', reason: 'no_target_data' };
   }
-  const configuredRepo = process.env.SASHIMI_PAGES_REPO_DIR;
-  const defaultRepo = resolve(ROOT, '..', 'sashimi-price');
-  const pagesRepoDir = configuredRepo ?? defaultRepo;
-  const repositoryExists = Boolean(await stat(join(pagesRepoDir, '.git')).catch(() => null));
-  const explicitlyDisabled = process.env.SASHIMI_PUBLISH_ON_SUCCESS === '0';
-  const enabled = !explicitlyDisabled
-    && (process.env.SASHIMI_PUBLISH_ON_SUCCESS === '1' || (!configuredRepo && repositoryExists));
+  // Publishing is opt-in: it needs both the flag and an explicit repository path.
+  const pagesRepoDir = process.env.SASHIMI_PAGES_REPO_DIR;
+  const enabled = process.env.SASHIMI_PUBLISH_ON_SUCCESS === '1' && Boolean(pagesRepoDir);
   if (!enabled) return { status: 'skipped', reason: 'not_configured' };
+  const repositoryExists = Boolean(await stat(join(pagesRepoDir, '.git')).catch(() => null));
   if (!repositoryExists) return { status: 'failed', error: `GitHub Pages 저장소가 없습니다: ${pagesRepoDir}` };
   try {
     const published = await publishStaticSite({ pagesRepoDir, targetDate: result.targetDate });

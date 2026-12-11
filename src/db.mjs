@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { dirname } from 'node:path';
-import { DB_PATH, EXPOSE_RAW_NOTICES, PUBLIC_READ_ONLY, RETENTION_DAYS, kstDateKey, nowIso, privateSourceIds } from './config.mjs';
+import { DB_PATH, EXPOSE_RAW_NOTICES, PUBLIC_READ_ONLY, RETENTION_DAYS, kstDateKey, nowIso, publicSourceIds } from './config.mjs';
 import { canonicalizeItemName, redactAndClean } from './normalize.mjs';
 
 let database;
@@ -402,8 +402,8 @@ function collectionRunForDate(date) {
 
 export function dashboardData(date, { publicOnly = PUBLIC_READ_ONLY } = {}) {
   const exposeRawNotices = !publicOnly && EXPOSE_RAW_NOTICES;
-  const hidden = publicOnly ? privateSourceIds() : new Set();
-  const isShown = (row) => !hidden.has(row.source_id);
+  const published = publicOnly ? publicSourceIds() : null;
+  const isShown = (row) => !published || published.has(row.source_id);
   const run = collectionRunForDate(date);
   const noticeProjection = exposeRawNotices ? 'rn.cleaned_text AS notice_text' : 'NULL AS notice_text';
   const allRows = db().prepare(`

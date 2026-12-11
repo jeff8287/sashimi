@@ -42,11 +42,19 @@ export async function loadSources() {
   return JSON.parse(raw).filter((source) => source.enabled !== false);
 }
 
-// A source with "public": false (for example a closed BAND that asks members
-// not to repost its price table) is shown locally but never exported.
-export function privateSourceIds() {
+// Merchant name and BAND address the dashboard shows for each source.
+// Only a source marked "public": true leaves this Mac: its BAND shows posts
+// to visitors who are not logged in. Every other source, including one added
+// later without the mark, is shown on the local dashboard only.
+export function sourceDirectory({ publicOnly = PUBLIC_READ_ONLY } = {}) {
   const sources = JSON.parse(readFileSync(join(ROOT, 'config', 'sources.json'), 'utf8'));
-  return new Set(sources.filter((source) => source.public === false).map((source) => source.id));
+  return Object.fromEntries(sources
+    .filter((source) => !publicOnly || source.public === true)
+    .map((source) => [source.id, { name: source.merchantName, url: source.url }]));
+}
+
+export function publicSourceIds() {
+  return new Set(Object.keys(sourceDirectory({ publicOnly: true })));
 }
 
 export function kstDateKey(value = new Date()) {

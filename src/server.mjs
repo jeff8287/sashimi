@@ -3,7 +3,7 @@ import { createReadStream, existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
-import { COLLECTION_HOURS, EXPOSE_RAW_NOTICES, PUBLIC_READ_ONLY, REPORT_PORT, RETENTION_DAYS, ROOT, kstDateKey } from './config.mjs';
+import { COLLECTION_HOURS, EXPOSE_RAW_NOTICES, PUBLIC_READ_ONLY, REPORT_PORT, RETENTION_DAYS, ROOT, kstDateKey, sourceDirectory } from './config.mjs';
 import { dashboardData, dashboardDateSummaries, healthData } from './db.mjs';
 import { collectAll } from './collector.mjs';
 import { publishCollectionResult } from './exporter.mjs';
@@ -82,6 +82,7 @@ export function serve({ port = REPORT_PORT } = {}) {
         readOnly: PUBLIC_READ_ONLY,
         exposeRawNotices: EXPOSE_RAW_NOTICES,
         collectionHours: COLLECTION_HOURS,
+        sources: sourceDirectory(),
         latestDate: dateSummaries.find((item) => item.total > 0)?.date ?? kstDateKey(),
         dates: dateSummaries.map((item) => item.date),
         availableDates: dateSummaries.filter((item) => item.total > 0).map((item) => item.date),

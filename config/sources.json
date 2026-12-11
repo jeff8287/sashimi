@@ -8,6 +8,7 @@
     "authorHints": [
       "노량진참조은수산"
     ],
+    "public": true,
     "enabled": true
   },
   {
@@ -17,6 +18,7 @@
     "merchantName": "윤호수산",
     "url": "https://www.band.us/band/96356833/post",
     "authorHints": [],
+    "public": true,
     "enabled": true
   },
   {
@@ -28,6 +30,7 @@
     "authorHints": [
       "성전"
     ],
+    "public": true,
     "enabled": true
   },
   {
@@ -40,7 +43,6 @@
     "imageText": true,
     "imageTextPattern": "\\d{1,2}/\\d{1,2}[^\\n]*단가표",
     "priceDateFromText": true,
-    "public": false,
     "enabled": true
   },
   {
@@ -52,6 +54,7 @@
     "authorHints": [
       "노량진 줄포상회"
     ],
+    "public": true,
     "enabled": true
   },
   {

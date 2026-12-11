@@ -7,7 +7,7 @@ import { CHROME_PROFILE_DIR, CDP_PORT, COLLECTION_HOURS, DATA_DIR, ROOT, kstDate
 import { collectAll, recentDates } from './collector.mjs';
 import { evaluateParserModels } from './parser-evaluator.mjs';
 import { archiveLegacyOffers, archiveOpenReviewsBefore, db, lastFinishedRun } from './db.mjs';
-import { exportStaticSite, publishCollectionResult, publishStaticSite } from './exporter.mjs';
+import { exportStaticSite, publicSourcesCollected, publishCollectionResult, publishStaticSite } from './exporter.mjs';
 import { serve } from './server.mjs';
 
 const command = process.argv[2] ?? 'serve';
@@ -163,17 +163,15 @@ async function tick() {
   const previousInSlot = previous
     && kstDateKey(new Date(previous.started_at)) === kstDateKey()
     && kstHour(new Date(previous.started_at)) >= dueHour;
-  const alreadyCovered = previous
-    && previousInSlot
-    && previous.status === 'ok';
+  // Only public sources are published, so the slot is covered once all of them
+  // were collected. A private source that failed is read again at the next slot.
+  const alreadyCovered = previousInSlot && await publicSourcesCollected(kstDateKey());
   if (alreadyCovered) {
-    if (previous.status === 'ok') {
-      const publication = await publishCollectionResult({ status: 'ok', targetDate: kstDateKey() });
-      if (publication.status === 'published') console.log(`GitHub Pages 발행 확인 완료 (${publication.latestDate})`);
-      if (publication.status === 'failed') {
-        console.error(`GitHub Pages 발행 실패: ${publication.error}`);
-        process.exitCode = 1;
-      }
+    const publication = await publishCollectionResult({ targetDate: kstDateKey() });
+    if (publication.status === 'published') console.log(`GitHub Pages 발행 확인 완료 (${publication.latestDate})`);
+    if (publication.status === 'failed') {
+      console.error(`GitHub Pages 발행 실패: ${publication.error}`);
+      process.exitCode = 1;
     }
     console.log(`${dueHour}시 슬롯은 이미 수집했습니다.`);
     return;
