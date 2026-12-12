@@ -1,0 +1,19 @@
+[
+  {
+    "id": "band-example",
+    "platform": "band",
+    "merchantId": "example",
+    "merchantName": "멤버 전용 상회",
+    "url": "https://www.band.us/band/00000000/post",
+    "authorHints": [],
+    "enabled": false
+  },
+  {
+    "id": "kakao-example",
+    "platform": "kakao",
+    "merchantId": "example",
+    "merchantName": "멤버 전용 상회",
+    "room": "채팅 목록에 보이는 방 이름",
+    "enabled": false
+  }
+]

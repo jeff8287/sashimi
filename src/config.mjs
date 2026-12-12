@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -39,9 +38,25 @@ export function parseCollectionHours(value = '6') {
 // a recovery slot, for example SASHIMI_COLLECTION_HOURS=6,7.
 export const COLLECTION_HOURS = parseCollectionHours(process.env.SASHIMI_COLLECTION_HOURS ?? '6');
 
+const SOURCES_PATH = join(ROOT, 'config', 'sources.json');
+// Sources that must stay on this Mac, such as member-only BANDs and KakaoTalk
+// rooms, are listed in this untracked file, so their addresses and room names
+// stay out of the repository. config/sources.local.example.json shows the format.
+const LOCAL_SOURCES_PATH = join(ROOT, 'config', 'sources.local.json');
+
+// A local source is never published, whatever its "public" field says.
+export function withLocalSources(trackedSources, localSources) {
+  return [...trackedSources, ...localSources.map((source) => ({ ...source, public: false }))];
+}
+
+function readSources() {
+  const trackedSources = JSON.parse(readFileSync(SOURCES_PATH, 'utf8'));
+  if (!existsSync(LOCAL_SOURCES_PATH)) return trackedSources;
+  return withLocalSources(trackedSources, JSON.parse(readFileSync(LOCAL_SOURCES_PATH, 'utf8')));
+}
+
 export async function loadSources() {
-  const raw = await readFile(join(ROOT, 'config', 'sources.json'), 'utf8');
-  return JSON.parse(raw).filter((source) => source.enabled !== false);
+  return readSources().filter((source) => source.enabled !== false);
 }
 
 // Merchant name and BAND address the dashboard shows for each source.
@@ -49,8 +64,7 @@ export async function loadSources() {
 // to visitors who are not logged in. Every other source, including one added
 // later without the mark, is shown on the local dashboard only.
 export function sourceDirectory({ publicOnly = PUBLIC_READ_ONLY } = {}) {
-  const sources = JSON.parse(readFileSync(join(ROOT, 'config', 'sources.json'), 'utf8'));
-  return Object.fromEntries(sources
+  return Object.fromEntries(readSources()
     .filter((source) => !publicOnly || source.public === true)
     .map((source) => [source.id, { name: source.merchantName, url: source.url }]));
 }

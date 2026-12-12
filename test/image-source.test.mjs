@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { priceDateFromText } from '../src/band-collector.mjs';
 import { withImageText } from '../src/collector.mjs';
 import { transcriptText } from '../src/image-ocr.mjs';
-import { loadSources, publicSourceIds, sourceDirectory } from '../src/config.mjs';
+import { readFile } from 'node:fs/promises';
+import { publicSourceIds, sourceDirectory, withLocalSources } from '../src/config.mjs';
 
 const header = '2026년 9월 23일 오후 11:15 게시글\n리더\n관리자 관리하는 사람\n14시간 전\n\n';
 
@@ -33,12 +34,19 @@ test('image transcripts are appended to the post text in image order', async () 
   assert.equal(await withImageText(plain, async () => { throw new Error('must not run'); }), plain);
 });
 
-test('the four open BANDs are published and the KakaoTalk rooms stay local', async () => {
-  const sources = await loadSources();
-  assert.deepEqual(sources.map((source) => source.id), ['band-chamjoeun', 'band-yunho', 'band-seongjeon', 'band-julpo', 'kakao-chamjoeun', 'kakao-yunho']);
-  assert.deepEqual([...publicSourceIds()], ['band-chamjoeun', 'band-yunho', 'band-seongjeon', 'band-julpo']);
-  assert.equal(Object.keys(sourceDirectory({ publicOnly: false })).length, 11);
-  assert.deepEqual(Object.keys(sourceDirectory({ publicOnly: true })).filter((id) => id.startsWith('kakao-')), []);
+test('the tracked sources are the four open BANDs, and only they are published', async () => {
+  const openBands = ['band-chamjoeun', 'band-yunho', 'band-seongjeon', 'band-julpo'];
+  const trackedSources = JSON.parse(await readFile(new URL('../config/sources.json', import.meta.url), 'utf8'));
+  assert.deepEqual(trackedSources.map((source) => source.id), openBands);
+  // These hold with or without a config/sources.local.json on this machine.
+  assert.deepEqual([...publicSourceIds()], openBands);
+  assert.deepEqual(Object.keys(sourceDirectory({ publicOnly: true })), openBands);
+});
+
+test('a source from the local file stays local even when it is marked public', () => {
+  const kakaoRoom = { id: 'kakao-example', platform: 'kakao', room: '방 이름', public: true };
+  const sources = withLocalSources([{ id: 'band-open', public: true }], [kakaoRoom]);
+  assert.deepEqual(sources.map((source) => [source.id, source.public]), [['band-open', true], ['kakao-example', false]]);
 });
 
 test('중국산 rows are not mistaken for 국산', async () => {

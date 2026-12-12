@@ -5,7 +5,7 @@ import { decodeBandContent, noticeFromPost, postFromPostPageResponse, postsFromF
 const kst = (value) => new Date(`${value}+09:00`).getTime();
 const band = { id: 'band-test', url: 'https://www.band.us/band/1/post' };
 const seoul = {
-  id: 'band-seoul', url: 'https://www.band.us/band/00000001/post',
+  id: 'band-seoul', url: 'https://www.band.us/band/2/post',
   imageText: true, imageTextPattern: '\\d{1,2}/\\d{1,2}[^\\n]*단가표', priceDateFromText: true
 };
 const photo = (name) => ({ photo_url: `http://coresos.phinf.naver.net/a/${name}.jpg` });

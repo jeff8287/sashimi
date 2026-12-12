@@ -4,5 +4,6 @@ native/KakaoAX
 *.log
 data/
 dist/
+config/sources.local.json
 .omx/
 .env
