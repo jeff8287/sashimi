@@ -7,7 +7,8 @@
 1. 프로젝트에서 의존성을 설치하고 진단합니다.
 
    ```sh
-   cd /path/to/sashimi
+   git clone https://github.com/jeff8287/sashimi.git
+   cd sashimi
    npm install
    npm run doctor
    ```
@@ -22,7 +23,7 @@
 
    ```sh
    export SASHIMI_PUBLIC_READ_ONLY=1
-   export SASHIMI_COLLECTION_HOURS=6
+   export SASHIMI_COLLECTION_HOURS=9,10
    export SASHIMI_EXPOSE_RAW_NOTICES=0
    ```
 
@@ -33,7 +34,7 @@
    npm run install-agent
    ```
 
-   `install-server`는 조회 서버를 로그인 후 자동 시작하고, `install-agent`는 기본적으로 매일 06:00 KST 한 번 수집합니다. Mac이 잠자기에서 깨어난 경우에도 launchd가 누락된 오늘 슬롯을 보충합니다.
+   `install-server`는 조회 서버를 로그인 후 자동 시작하고, `install-agent`는 `SASHIMI_COLLECTION_HOURS`에 적은 시각(KST)마다 수집합니다. 공개 BAND 4곳은 시세를 07시~09시 30분 사이에 올리므로 09시와 10시를 씁니다. Mac이 잠자기에서 깨어난 경우에도 launchd가 누락된 오늘 슬롯을 보충합니다.
 
 5. Cloudflare에서 Named Tunnel을 만든 뒤 `deploy/cloudflared.config.yml.example`을 실제 값으로 복사해 설정합니다. 운영용은 Quick Tunnel이 아니라 Named Tunnel을 사용합니다.
 
