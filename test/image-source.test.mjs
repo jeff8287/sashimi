@@ -33,11 +33,12 @@ test('image transcripts are appended to the post text in image order', async () 
   assert.equal(await withImageText(plain, async () => { throw new Error('must not run'); }), plain);
 });
 
-test('only the four open BANDs are collected and published', async () => {
+test('the four open BANDs are published and the KakaoTalk rooms stay local', async () => {
   const sources = await loadSources();
-  assert.deepEqual(sources.map((source) => source.merchantName), ['참조은수산', '윤호수산', '성전물산', '줄포상회']);
+  assert.deepEqual(sources.map((source) => source.id), ['band-chamjoeun', 'band-yunho', 'band-seongjeon', 'band-julpo', 'kakao-chamjoeun', 'kakao-yunho']);
   assert.deepEqual([...publicSourceIds()], ['band-chamjoeun', 'band-yunho', 'band-seongjeon', 'band-julpo']);
-  assert.equal(Object.keys(sourceDirectory({ publicOnly: false })).length, 9);
+  assert.equal(Object.keys(sourceDirectory({ publicOnly: false })).length, 11);
+  assert.deepEqual(Object.keys(sourceDirectory({ publicOnly: true })).filter((id) => id.startsWith('kakao-')), []);
 });
 
 test('중국산 rows are not mistaken for 국산', async () => {

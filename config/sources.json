@@ -100,5 +100,21 @@
       "믿음수산"
     ],
     "enabled": false
+  },
+  {
+    "id": "kakao-chamjoeun",
+    "platform": "kakao",
+    "merchantId": "chamjoeun",
+    "merchantName": "참조은수산",
+    "room": "오픈채팅방 이름 1",
+    "enabled": true
+  },
+  {
+    "id": "kakao-yunho",
+    "platform": "kakao",
+    "merchantId": "yunho",
+    "merchantName": "윤호수산",
+    "room": "오픈채팅방 이름 2",
+    "enabled": true
   }
 ]

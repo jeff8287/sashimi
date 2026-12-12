@@ -187,12 +187,25 @@ function sourcePostUrl(offer) {
   return `${source.url.replace(/\/$/, '')}/${offer.source_post_id}`;
 }
 
+function sourceBadgeLabel(source) {
+  if (source.id?.startsWith('band-')) return '밴드';
+  if (source.id?.startsWith('kakao-')) return '카톡';
+  return source.label;
+}
+
 function dedupeOffers(offers) {
   const unique = new Map();
+  // The same offer can arrive from BAND and from a KakaoTalk notice. The BAND
+  // row links to its post, so it is the one kept.
+  const linked = (offer) => Boolean(sourcePostUrl(offer));
+  const postedLater = (offer, other) => String(offer.posted_at ?? offer.observed_at) > String(other.posted_at ?? other.observed_at);
   for (const offer of offers) {
-    const key = [offer.merchant_id, offer.groupKey, offer.grade ?? '', offer.conditionText, offer.originText, offer.sizeText, offer.price_krw_per_kg, offer.availability, offer.review_id ?? offer.reviewNote].join('|');
+    const key = [offer.merchant_id, offer.groupKey, offer.grade ?? '', offer.conditionText, offer.originText, offer.sizeText, offer.price_krw_per_kg, offer.availability, offer.reviewNote || offer.review_id].join('|');
     const previous = unique.get(key);
-    if (!previous || String(offer.posted_at ?? offer.observed_at) > String(previous.posted_at ?? previous.observed_at)) unique.set(key, offer);
+    const replaces = !previous
+      || (linked(offer) && !linked(previous))
+      || (linked(offer) === linked(previous) && postedLater(offer, previous));
+    if (replaces) unique.set(key, offer);
   }
   return [...unique.values()];
 }
@@ -247,7 +260,7 @@ function renderOfferRow(offer, { merchantView = false } = {}) {
   }
   const source = sourceInfo(offer.sources);
   const sourceBadge = row.querySelector('.source-badge');
-  sourceBadge.textContent = source.id?.startsWith('band-') ? '밴드' : source.label;
+  sourceBadge.textContent = sourceBadgeLabel(source);
   const postUrl = sourcePostUrl(offer);
   if (postUrl) sourceBadge.href = postUrl;
   else sourceBadge.removeAttribute('href');
@@ -328,7 +341,7 @@ function renderReferenceRow(offer, { showItem = false } = {}) {
   sourceBadge.className = 'source-badge';
   sourceBadge.target = '_blank';
   sourceBadge.rel = 'noreferrer';
-  sourceBadge.textContent = source.id?.startsWith('band-') ? '밴드' : source.label;
+  sourceBadge.textContent = sourceBadgeLabel(source);
   const postUrl = sourcePostUrl(offer);
   if (postUrl) sourceBadge.href = postUrl;
   sourceCell.append(sourceBadge);
@@ -411,8 +424,8 @@ function detailItemSprite(name) {
 }
 
 function merchantStallSprite(className, merchant) {
-  const sourceId = sourceInfo(merchant.first.sources).id;
-  const url = `assets/stalls/${sourceId}-sign-${STALL_SIGN_VERSION}.png`;
+  // Signs are named after the merchant's BAND source, also for offers read from KakaoTalk.
+  const url = `assets/stalls/band-${merchant.first.merchant_id}-sign-${STALL_SIGN_VERSION}.png`;
   return createSprite(className, { individual: true, url, label: `${merchant.name} 좌판` });
 }
 
@@ -690,11 +703,12 @@ function createDetailRow(offer, { showItem = false } = {}) {
   price.className = 'detail-price';
   price.textContent = offer.availability === 'needs_review' ? '원/kg 미확정' : `${won.format(offer.price_krw_per_kg)}원`;
   const postUrl = sourcePostUrl(offer);
-  if (postUrl) {
-    const source = document.createElement('a');
-    source.className = 'detail-source'; source.href = postUrl; source.target = '_blank'; source.rel = 'noreferrer'; source.textContent = '게시글';
-    row.append(conditions, price, source);
-  } else row.append(conditions, price);
+  // A BAND offer links to its post. A KakaoTalk post has no address, so its offer is only labelled.
+  const source = document.createElement(postUrl ? 'a' : 'span');
+  source.className = 'detail-source';
+  source.textContent = postUrl ? '게시글' : sourceBadgeLabel(sourceInfo(offer.sources));
+  if (postUrl) { source.href = postUrl; source.target = '_blank'; source.rel = 'noreferrer'; }
+  row.append(conditions, price, source);
   return row;
 }
 

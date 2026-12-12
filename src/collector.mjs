@@ -2,6 +2,7 @@ import { DATA_DIR, kstDateKey, loadSources, nowIso } from './config.mjs';
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { collectBand, connectBand, disconnectBand, openLoggedOutBand } from './band-collector.mjs';
+import { collectKakao } from './kakao-collector.mjs';
 import { parseDeterministicNotice, redactAndClean } from './normalize.mjs';
 import { parseWithCodex, parseWithCodexBatch } from './codex-parser.mjs';
 import { transcribeImages } from './image-ocr.mjs';
@@ -145,7 +146,11 @@ async function parseDate({ targetDate, run, summary, collectedSources, parsedCac
     // exact post before activating the new GPT result.
     deactivateOffersForSourcePost(source.id, notice.sourcePostId);
     for (const offer of parsed.offers) {
-      saveOffer(notice.savedNotice.id, offer);
+      // A KakaoTalk board post repeats the merchant's BAND post. Its offers are
+      // stored under their own key, so they never take over the BAND rows,
+      // which are the ones that get published.
+      const storedOffer = source.platform === 'kakao' ? { ...offer, dedupeKey: `${offer.dedupeKey}|${source.id}` } : offer;
+      saveOffer(notice.savedNotice.id, storedOffer);
       summary.offers += 1;
     }
     if (notice.savedNotice.inserted) {
@@ -326,17 +331,24 @@ export async function collectAll(reason = 'manual', requestedTargetDates = null)
     const fetched = [];
     for (const source of sources) {
       try {
-        if (source.platform !== 'band') throw new Error(`지원하지 않는 수집 플랫폼입니다: ${source.platform}`);
-        console.log(`[${source.merchantName}] BAND 게시글 확인 중 (${dateLabel})…`);
-        let bandBrowser;
-        if (source.public === true) {
-          loggedOutBrowser ??= await openLoggedOutBand();
-          bandBrowser = loggedOutBrowser;
+        let notices;
+        if (source.platform === 'kakao') {
+          console.log(`[${source.merchantName}] 카카오톡 게시글 확인 중 (${dateLabel})…`);
+          notices = await collectKakao(source, targetDates);
+        } else if (source.platform === 'band') {
+          console.log(`[${source.merchantName}] BAND 게시글 확인 중 (${dateLabel})…`);
+          let bandBrowser;
+          if (source.public === true) {
+            loggedOutBrowser ??= await openLoggedOutBand();
+            bandBrowser = loggedOutBrowser;
+          } else {
+            dedicatedBrowser ??= await connectBand();
+            bandBrowser = dedicatedBrowser;
+          }
+          notices = await collectBand(source, bandBrowser, targetDates);
         } else {
-          dedicatedBrowser ??= await connectBand();
-          bandBrowser = dedicatedBrowser;
+          throw new Error(`지원하지 않는 수집 플랫폼입니다: ${source.platform}`);
         }
-        const notices = await collectBand(source, bandBrowser, targetDates);
         const imagePosts = notices.filter((notice) => notice.imageUrls?.length);
         if (imagePosts.length) console.log(`[${source.merchantName}] 이미지 게시글 ${imagePosts.length}개 판독 시작…`);
         const transcribed = Promise.all(notices.map((notice) => withImageText(notice)));
@@ -374,7 +386,7 @@ export async function collectAll(reason = 'manual', requestedTargetDates = null)
 
     const totalCollected = dateRuns.reduce((total, dateRun) =>
       total + dateRun.collectedSources.reduce((sum, item) => sum + item.notices.length, 0), 0);
-    console.log(`BAND 원문 수집 완료 (${totalCollected}개 게시글). 이제 GPT 판독을 시작합니다…`);
+    console.log(`원문 수집 완료 (${totalCollected}개 게시글). 이제 GPT 판독을 시작합니다…`);
 
     // Phase 2: parse the already-collected posts. Raw notices are persisted in
     // phase 1, so a model timeout cannot make a successful BAND collection
