@@ -203,7 +203,7 @@ footer { padding: .9rem 1.25rem; color: #5b7279; background: #d0e7e8; border-rad
 
 body.immersive-items { overflow: hidden; background: #052e48; }
 body.immersive-items .shell { width: 100%; max-width: none; margin: 0; }
-body.immersive-items .masthead, body.immersive-items .ticker, body.immersive-items .controls, body.immersive-items .date-ledger, body.immersive-items .lower-grid, body.immersive-items footer { display: none; }
+body.immersive-items .masthead, body.immersive-items .ticker, body.immersive-items .controls, body.immersive-items .date-ledger, body.immersive-items .lower-grid { display: none; }
 body.immersive-items .board { position: relative; min-height: 100vh; padding: 0; overflow: hidden; background: #062f48; border: 0; border-radius: 0; }
 body.immersive-items .board > .section-title-row { position: absolute; z-index: 5; top: .8rem; left: .9rem; right: .9rem; display: flex; align-items: center; margin: 0; padding: .55rem .65rem .55rem 1rem; color: white; background: rgba(2, 35, 54, .67); border: 1px solid rgba(188,244,239,.35); border-radius: .72rem; box-shadow: 0 .4rem 1.2rem rgba(0,0,0,.16); backdrop-filter: blur(6px); }
 body.immersive-items .section-kicker, body.immersive-items .board-date { display: none; }
@@ -270,7 +270,7 @@ body.immersive-items .market-date-count { display: none; }
 /* The merchants use the same full-screen stage, but as a market aisle instead of a tank. */
 body.immersive-merchants { overflow: hidden; background: #081d29; }
 body.immersive-merchants .shell { width: 100%; max-width: none; margin: 0; }
-body.immersive-merchants .masthead, body.immersive-merchants .ticker, body.immersive-merchants .controls, body.immersive-merchants .date-ledger, body.immersive-merchants .lower-grid, body.immersive-merchants footer { display: none; }
+body.immersive-merchants .masthead, body.immersive-merchants .ticker, body.immersive-merchants .controls, body.immersive-merchants .date-ledger, body.immersive-merchants .lower-grid { display: none; }
 body.immersive-merchants .board { position: relative; min-height: 100vh; padding: 0; overflow: hidden; background: #081d29; border: 0; border-radius: 0; }
 body.immersive-merchants .board > .section-title-row { position: absolute; z-index: 5; top: .8rem; left: .9rem; right: .9rem; display: flex; align-items: center; margin: 0; padding: .55rem .65rem .55rem 1rem; color: white; background: rgba(9,26,34,.72); border: 1px solid rgba(241,204,144,.38); border-radius: .72rem; box-shadow: 0 .4rem 1.2rem rgba(0,0,0,.2); backdrop-filter: blur(6px); }
 body.immersive-merchants .section-kicker, body.immersive-merchants .board-date { display: none; }
@@ -352,3 +352,7 @@ body.immersive-merchants .stall-sprite { image-rendering: auto; }
   .market-popup .detail-price { font-size: .9rem; }
 }
 @media (prefers-reduced-motion: reduce) { body.immersive-items .aquarium-pinned .fish-choice .fish-sprite-motion { animation: none; } }
+/* Both scenes fill the viewport, so the scope note is a small caption chip at the bottom edge, styled like the header bar of each scene. It never takes a click meant for a fish or a stall. */
+body.immersive-items footer, body.immersive-merchants footer { position: fixed; z-index: 4; left: 0; right: 0; bottom: .4rem; width: fit-content; max-width: calc(100% - 1rem); margin: 0 auto; padding: .2rem .65rem; border-radius: .5rem; font-size: .66rem; line-height: 1.35; text-align: center; word-break: keep-all; pointer-events: none; }
+body.immersive-items footer { color: #d9ffff; background: rgba(2, 35, 54, .6); }
+body.immersive-merchants footer { color: #fff1d8; background: rgba(9, 26, 34, .66); }
