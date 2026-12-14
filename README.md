@@ -2,7 +2,7 @@
 
 노량진수산시장 상회들이 매일 아침 네이버 BAND에 올리는 시세 글을 읽어, 품목별 원/kg 가격을 한 화면에서 비교하는 시세판입니다. 상회마다 글 형식이 달라서 LLM으로 가격 행을 뽑고, 뽑은 행마다 원문에 근거가 있는지 검증한 뒤에 게시합니다.
 
-**시세판 보기** <https://jeff8287.github.io/sashimi-price/>
+**시세판 보기** <https://jeff8287.github.io/sashimi-price/> · 다른 프로젝트는 <https://jeff8287.github.io/>
 
 ![품목별 보기. 그날 가격이 올라온 품목이 수조에 떠 있다](docs/screenshots/aquarium.png)
 
